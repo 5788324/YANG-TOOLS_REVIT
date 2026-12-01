@@ -190,7 +190,7 @@ namespace YangTools.Revit.Core
         }
 
         /// <summary>
-        /// 安全加载图像资源
+        /// 安全加载图像资源（OnLoad 立即释放文件句柄 + Freeze 冻结位图内存）
         /// </summary>
         private static ImageSource? LoadImage(string? path)
         {
@@ -201,7 +201,7 @@ namespace YangTools.Revit.Core
                 // 1. 如果是标准的 WPF pack:// 资源路径形式
                 if (path!.StartsWith("pack://", StringComparison.OrdinalIgnoreCase))
                 {
-                    return new BitmapImage(new Uri(path));
+                    return CreateFrozenBitmap(new Uri(path, UriKind.Absolute));
                 }
 
                 // 2. 如果是相对路径，基于 DLL 所在目录寻找
@@ -210,13 +210,13 @@ namespace YangTools.Revit.Core
 
                 if (File.Exists(absolutePath))
                 {
-                    return new BitmapImage(new Uri(absolutePath));
+                    return CreateFrozenBitmap(new Uri(absolutePath, UriKind.Absolute));
                 }
 
                 // 3. 如果直接是绝对路径
                 if (File.Exists(path))
                 {
-                    return new BitmapImage(new Uri(path));
+                    return CreateFrozenBitmap(new Uri(path, UriKind.Absolute));
                 }
             }
             catch (Exception ex)
@@ -226,6 +226,19 @@ namespace YangTools.Revit.Core
             }
 
             return null;
+        }
+
+        private static BitmapImage CreateFrozenBitmap(Uri uri)
+        {
+            var bitmap = new BitmapImage();
+            bitmap.BeginInit();
+            bitmap.CacheOption = BitmapCacheOption.OnLoad;
+            bitmap.CreateOptions = BitmapCreateOptions.IgnoreImageCache;
+            bitmap.UriSource = uri;
+            bitmap.EndInit();
+            if (bitmap.CanFreeze)
+                bitmap.Freeze();
+            return bitmap;
         }
     }
 }

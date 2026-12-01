@@ -166,6 +166,19 @@ namespace YangTools.Revit.UI.Controls
     </Border>
 </ControlTemplate>";
 
+        private static ControlTemplate? _cachedChromeTemplate;
+
+        private static ControlTemplate GetOrCreateChromeTemplate()
+        {
+            if (_cachedChromeTemplate == null)
+            {
+                var tpl = (ControlTemplate)XamlReader.Parse(ChromeTemplateXaml);
+                tpl.Seal();
+                _cachedChromeTemplate = tpl;
+            }
+            return _cachedChromeTemplate;
+        }
+
         public YangWindow()
         {
             WindowStyle = WindowStyle.None;
@@ -183,7 +196,7 @@ namespace YangTools.Revit.UI.Controls
                 UseAeroCaptionButtons = false
             });
 
-            Template = (ControlTemplate)XamlReader.Parse(ChromeTemplateXaml);
+            Template = GetOrCreateChromeTemplate();
 
             Loaded += YangWindow_Loaded;
             StateChanged += YangWindow_StateChanged;
@@ -337,6 +350,17 @@ namespace YangTools.Revit.UI.Controls
         private void CloseButton_Click(object sender, RoutedEventArgs e)
         {
             Close();
+        }
+
+        protected override void OnClosed(EventArgs e)
+        {
+            Loaded -= YangWindow_Loaded;
+            StateChanged -= YangWindow_StateChanged;
+            if (_closeButton != null) _closeButton.Click -= CloseButton_Click;
+            if (_minButton != null) _minButton.Click -= MinButton_Click;
+            if (_maxButton != null) _maxButton.Click -= MaxButton_Click;
+            if (_headerContentPresenter != null) _headerContentPresenter.Content = null;
+            base.OnClosed(e);
         }
     }
 }
