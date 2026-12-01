@@ -1,4 +1,5 @@
 using System;
+using System.Collections.Generic;
 using System.Linq;
 using Autodesk.Revit.Attributes;
 using Autodesk.Revit.DB;
@@ -15,14 +16,21 @@ namespace YangTools.Revit.Commands
         panelName: "模型修改区", buttonText: "实体生成",
         tooltip: "由轮廓生成放样或拉伸实体。",
         largeIcon: "Icons/entity_generator_32.png", smallIcon: "Icons/entity_generator_16.png",
-        usage: "使用：点击按钮，选取生成所需的轮廓线或几何，在窗口设置生成方式及相关标高。\n注意：执行前核对轮廓闭合、标高和偏移。")]
+        usage: "使用：点击按钮，选取生成所需的轮廓族实例（或一键载入上次线性布置顺序），在窗口设置族名、类别、材质与标高后执行。\n注意：支持多条路径批量放样；执行前核对轮廓闭合、标高和偏移。")]
     public class EntityGeneratorCommand : IExternalCommand
     {
         public Result Execute(ExternalCommandData commandData, ref string message, ElementSet elements)
         {
+            return RunInteractive(commandData.Application, null, ref message);
+        }
+
+        public static Result RunInteractive(
+            UIApplication uiApp,
+            List<List<FamilyInstance>>? preloadedGroups,
+            ref string message)
+        {
             try
             {
-                UIApplication uiApp = commandData.Application;
                 UIDocument? uiDoc = uiApp.ActiveUIDocument;
                 if (uiDoc == null)
                 {
@@ -46,6 +54,12 @@ namespace YangTools.Revit.Commands
                     state.TargetCategory = storedCategory;
                 }
 
+                if (preloadedGroups != null && preloadedGroups.Count > 0)
+                {
+                    state.ProfileGroups = preloadedGroups;
+                    state.Profiles = preloadedGroups[0];
+                }
+
                 while (true)
                 {
                     var window = new EntityGeneratorWindow(uiApp, state);
@@ -57,9 +71,6 @@ namespace YangTools.Revit.Commands
                     DiagnosticLog.WriteInfo("实体生成命令", "打开参数窗口");
                     bool? dialogResult = window.ShowDialog();
                     state = window.State;
-                    DiagnosticLog.WriteInfo(
-                        "实体生成命令",
-                        $"参数窗口关闭：Result={dialogResult}; Action={window.Action}; Profiles={state.Profiles.Count}");
 
                     if (window.Action == GeneratorDialogAction.SelectInput)
                     {
@@ -79,9 +90,7 @@ namespace YangTools.Revit.Commands
                             if (profiles.Count >= 2)
                             {
                                 state.Profiles = profiles;
-                                DiagnosticLog.WriteInfo(
-                                    "实体生成命令",
-                                    $"已选择轮廓：Count={profiles.Count}; IDs={string.Join(",", profiles.Select(item => item.Id.ToString()))}");
+                                state.ProfileGroups = new List<List<FamilyInstance>> { profiles };
                             }
                             else
                             {
@@ -90,7 +99,6 @@ namespace YangTools.Revit.Commands
                         }
                         catch (Autodesk.Revit.Exceptions.OperationCanceledException)
                         {
-                            DiagnosticLog.WriteInfo("实体生成命令", "用户取消轮廓选择，返回参数窗口");
                         }
 
                         continue;
@@ -99,17 +107,55 @@ namespace YangTools.Revit.Commands
                     if (window.Action != GeneratorDialogAction.Generate || dialogResult != true)
                         return Result.Cancelled;
 
-                    if (state.Profiles.Count < 2)
+                    List<List<FamilyInstance>> groups = state.GetEffectiveGroups();
+                    if (groups.Count == 0)
                         throw new InvalidOperationException("请至少选择两个轮廓实例进行放样。");
 
-                    DiagnosticLog.WriteInfo(
-                        "实体生成命令",
-                        $"开始引擎：Profiles={state.Profiles.Count}; IDs={string.Join(",", state.Profiles.Select(item => item.Id.ToString()))}");
+                    if (groups.Count == 1)
+                    {
+                        state.Profiles = groups[0];
+                        EntityGeneratorEngine.Execute(uiApp, uiDoc.Document, state);
+                        DiagnosticLog.WriteInfo("实体生成命令", "引擎执行成功");
+                        TaskDialog.Show("完成", "Loft 实体族已生成并载入项目。");
+                        return Result.Succeeded;
+                    }
 
-                    EntityGeneratorEngine.Execute(uiApp, uiDoc.Document, state);
-                    DiagnosticLog.WriteInfo("实体生成命令", "引擎执行成功");
-                    TaskDialog.Show("完成", "Loft 实体族已生成并载入项目。");
-                    return Result.Succeeded;
+                    int okCount = 0;
+                    var errors = new List<string>();
+                    string baseName = string.IsNullOrWhiteSpace(state.FamilyName)
+                        ? "GeneratedLoftFamily"
+                        : state.FamilyName.Trim();
+
+                    for (int i = 0; i < groups.Count; i++)
+                    {
+                        var perPath = new EntityGeneratorState
+                        {
+                            Profiles = groups[i],
+                            TemplatePath = state.TemplatePath,
+                            FamilyName = $"{baseName}_{i + 1:D2}",
+                            MaterialName = state.MaterialName,
+                            TargetCategory = state.TargetCategory,
+                            IsVoid = state.IsVoid,
+                            CutWithVoids = state.CutWithVoids,
+                            TargetLevelId = state.TargetLevelId,
+                            TargetLevelName = state.TargetLevelName
+                        };
+                        try
+                        {
+                            EntityGeneratorEngine.Execute(uiApp, uiDoc.Document, perPath);
+                            okCount++;
+                        }
+                        catch (Exception ex)
+                        {
+                            errors.Add($"路径 {i + 1}: {ex.Message}");
+                        }
+                    }
+
+                    string summary = $"批量 Loft 实体生成完成：成功 {okCount} / {groups.Count} 条路径。";
+                    if (errors.Count > 0)
+                        summary += "\n\n失败明细：\n" + string.Join("\n", errors.Take(5));
+                    TaskDialog.Show("完成", summary);
+                    return okCount > 0 ? Result.Succeeded : Result.Failed;
                 }
             }
             catch (Exception ex)
@@ -125,15 +171,8 @@ namespace YangTools.Revit.Commands
 
         private sealed class ProfileFamilyInstanceFilter : ISelectionFilter
         {
-            public bool AllowElement(Element element)
-            {
-                return element is FamilyInstance;
-            }
-
-            public bool AllowReference(Reference reference, XYZ position)
-            {
-                return false;
-            }
+            public bool AllowElement(Element element) => element is FamilyInstance;
+            public bool AllowReference(Reference reference, XYZ position) => false;
         }
     }
 }

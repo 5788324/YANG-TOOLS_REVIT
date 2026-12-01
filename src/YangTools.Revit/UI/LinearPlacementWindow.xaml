@@ -1,173 +1,172 @@
 <?xml version="1.0" encoding="utf-8"?>
-<Window x:Class="YangTools.Revit.UI.LinearPlacementWindow"
+<controls:YangWindow x:Class="YangTools.Revit.UI.LinearPlacementWindow"
         xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
         xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
-        Title="线性布置" Height="720" Width="440"
+        xmlns:controls="clr-namespace:YangTools.Revit.UI.Controls"
+        Title="线性布置" Subtitle="支持多线框选 / DWG 图层 · 多段线与样条双模式 · 直通 Loft"
+        Height="740" Width="540" MinWidth="480" MinHeight="600"
+        ShowMaximizeButton="True"
         WindowStartupLocation="CenterScreen"
-        WindowStyle="None" AllowsTransparency="True" Background="Transparent">
+        ResizeMode="CanResize">
+    <Grid>
+        <Grid.RowDefinitions>
+            <RowDefinition Height="*"/>
+            <RowDefinition Height="Auto"/>
+        </Grid.RowDefinitions>
 
-    <Window.Resources>
-        <Style TargetType="{x:Type TextBox}">
-            <Setter Property="Padding" Value="5,4"/>
-            <Setter Property="VerticalContentAlignment" Value="Center"/>
-            <Setter Property="BorderBrush" Value="{DynamicResource BtnBorder}"/>
-            <Setter Property="BorderThickness" Value="1"/>
-            <Setter Property="Background" Value="{DynamicResource InputBg}"/>
-            <Setter Property="Foreground" Value="{DynamicResource PrimaryText}"/>
-            <Setter Property="Template">
-                <Setter.Value>
-                    <ControlTemplate TargetType="{x:Type TextBox}">
-                        <Border Background="{TemplateBinding Background}" BorderBrush="{TemplateBinding BorderBrush}" BorderThickness="1" CornerRadius="4">
-                            <ScrollViewer x:Name="PART_ContentHost"/>
-                        </Border>
-                    </ControlTemplate>
-                </Setter.Value>
-            </Setter>
-        </Style>
-
-        <Style TargetType="{x:Type ComboBox}">
-            <Setter Property="Padding" Value="5"/>
-            <Setter Property="BorderBrush" Value="{DynamicResource BtnBorder}"/>
-            <Setter Property="Background" Value="{DynamicResource InputBg}"/>
-        </Style>
-
-        <Style TargetType="{x:Type Button}">
-            <Setter Property="Background" Value="{DynamicResource BtnBg}"/>
-            <Setter Property="BorderBrush" Value="{DynamicResource BtnBorder}"/>
-            <Setter Property="Foreground" Value="{DynamicResource PrimaryText}"/>
-            <Setter Property="Padding" Value="10,5"/>
-            <Setter Property="Cursor" Value="Hand"/>
-            <Setter Property="Template">
-                <Setter.Value>
-                    <ControlTemplate TargetType="{x:Type Button}">
-                        <Border Background="{TemplateBinding Background}" BorderBrush="{TemplateBinding BorderBrush}" BorderThickness="1" CornerRadius="4">
-                            <ContentPresenter HorizontalAlignment="Center" VerticalAlignment="Center" Margin="{TemplateBinding Padding}"/>
-                        </Border>
-                        <ControlTemplate.Triggers>
-                            <Trigger Property="IsMouseOver" Value="True">
-                                <Setter Property="Background" Value="{DynamicResource WindowBorder}"/>
-                            </Trigger>
-                        </ControlTemplate.Triggers>
-                    </ControlTemplate>
-                </Setter.Value>
-            </Setter>
-        </Style>
-    </Window.Resources>
-
-    <Border Background="{DynamicResource WindowBg}" BorderBrush="{DynamicResource WindowBorder}" BorderThickness="1" CornerRadius="8">
-        <Grid>
-            <Grid.RowDefinitions>
-                <RowDefinition Height="40"/>
-                <RowDefinition Height="*"/>
-                <RowDefinition Height="50"/>
-            </Grid.RowDefinitions>
-
-            <!-- Title Bar -->
-            <Border Grid.Row="0" CornerRadius="8,8,0,0" MouseLeftButtonDown="TitleBar_MouseLeftButtonDown"
-                    Background="{DynamicResource TitleBarGradient}">
-                <Grid>
-                    <TextBlock Text="线性布置 (Linear Placement)" Foreground="{DynamicResource TitleText}" VerticalAlignment="Center" Margin="15,0,0,0" FontWeight="SemiBold" FontSize="14"/>
-                    <Button Style="{DynamicResource CloseButton}" Click="CloseButton_Click"/>
-                </Grid>
-            </Border>
-
-            <!-- Content -->
-            <ScrollViewer Grid.Row="1" VerticalScrollBarVisibility="Auto">
-                <StackPanel Margin="20">
-                    <TextBlock Text="选择路径 (Select Path):" FontWeight="SemiBold" Margin="0,0,0,5" Foreground="{DynamicResource PrimaryText}"/>
-                    <StackPanel Orientation="Horizontal" Margin="0,0,0,5">
-                        <Button Content="拾取路径 (Pick Path)" Click="PickPath_Click" Padding="10,3" Margin="0,0,10,0"/>
-                        <TextBlock Text="{Binding TotalLengthDisplay}" VerticalAlignment="Center" FontWeight="SemiBold" Foreground="{DynamicResource AccentColor}"/>
+        <ScrollViewer Grid.Row="0" VerticalScrollBarVisibility="Auto">
+            <StackPanel Margin="20,16,20,14">
+                <!-- 1. 路径来源 -->
+                <Border Style="{DynamicResource CardBorder}" Padding="14" Margin="0,0,0,12">
+                    <StackPanel>
+                        <DockPanel Margin="0,0,0,8">
+                            <TextBlock DockPanel.Dock="Right" Text="{Binding TotalLengthDisplay}" VerticalAlignment="Center" FontWeight="SemiBold" Foreground="{DynamicResource AccentLight}"/>
+                            <TextBlock Text="路径来源（支持多条独立路径）" Style="{DynamicResource SectionTitle}"/>
+                        </DockPanel>
+                        <WrapPanel Orientation="Horizontal" Margin="0,0,0,8">
+                            <Button Content="框选多线" Click="PickPath_Click" Padding="14,5" Margin="0,0,8,0"/>
+                            <Button Content="选 DWG 图层" Click="PickDwgLayers_Click" Padding="14,5"/>
+                        </WrapPanel>
+                        <TextBlock Text="{Binding PathInfoText}" TextWrapping="Wrap" Style="{DynamicResource SecondaryLabel}"/>
                     </StackPanel>
-                    <TextBlock Text="{Binding PathInfoText}" TextWrapping="Wrap" Margin="0,0,0,9"
-                               Foreground="{DynamicResource SecondaryText}" FontSize="11"/>
+                </Border>
 
-                    <TextBlock Text="选择族类型 (Family Type):" FontWeight="SemiBold" Margin="0,0,0,5" Foreground="{DynamicResource PrimaryText}"/>
-                    <ComboBox ItemsSource="{Binding AvailableSymbols}" DisplayMemberPath="Name" SelectedItem="{Binding SelectedSymbol}" Margin="0,0,0,15" IsEditable="True"/>
+                <!-- 2. 轮廓族类型 -->
+                <Border Style="{DynamicResource CardBorder}" Padding="14" Margin="0,0,0,12">
+                    <StackPanel>
+                        <TextBlock Text="布置族类型（轮廓族 / 构件族）" Style="{DynamicResource SectionTitle}" Margin="0,0,0,8"/>
+                        <ComboBox ItemsSource="{Binding AvailableSymbols}" DisplayMemberPath="Name" SelectedItem="{Binding SelectedSymbol}" IsEditable="True"/>
+                    </StackPanel>
+                </Border>
 
-                    <Border Background="{DynamicResource PanelBg}" BorderBrush="{DynamicResource WindowBorder}" BorderThickness="1" CornerRadius="6" Padding="10" Margin="0,0,0,15">
-                        <StackPanel>
-                            <TextBlock Text="高程设置" FontWeight="SemiBold" Foreground="{DynamicResource PrimaryText}" Margin="0,0,0,8"/>
-                            <TextBlock Text="基准标高:" Foreground="{DynamicResource SecondaryText}" Margin="0,0,0,5"/>
-                            <ComboBox ItemsSource="{Binding AvailableLevels}" DisplayMemberPath="Name" SelectedItem="{Binding SelectedLevel}" Margin="0,0,0,4"/>
-                            <TextBlock Text="{Binding SelectedLevelElevationDisplay}" Foreground="{DynamicResource AccentColor}" FontSize="11" Margin="0,0,0,10"/>
-                            <Grid>
-                                <Grid.ColumnDefinitions>
-                                    <ColumnDefinition Width="*"/>
-                                    <ColumnDefinition Width="10"/>
-                                    <ColumnDefinition Width="*"/>
-                                </Grid.ColumnDefinitions>
-                                <StackPanel Grid.Column="0">
-                                    <TextBlock Text="起点高程 (mm):" Foreground="{DynamicResource SecondaryText}" Margin="0,0,0,5"/>
-                                    <TextBox Text="{Binding StartElevationMm, UpdateSourceTrigger=LostFocus}"/>
-                                </StackPanel>
-                                <StackPanel Grid.Column="2">
-                                    <TextBlock Text="终点高程 (mm):" Foreground="{DynamicResource SecondaryText}" Margin="0,0,0,5"/>
-                                    <TextBox Text="{Binding EndElevationMm, UpdateSourceTrigger=LostFocus}"/>
-                                </StackPanel>
-                            </Grid>
-                            <TextBlock Text="实际世界高度 = 基准标高的项目坐标高程 + 输入高程；若标高使用共享高程显示，也不会重复加减共享坐标偏移。首尾实例精确对应起/终点高程，中间实例按路线位置线性插值。"
-                                       TextWrapping="Wrap" Foreground="{DynamicResource SecondaryText}" FontSize="11" Margin="0,7,0,0"/>
+                <!-- 3. 曲线类型模式：多段线 vs 样条顺滑 -->
+                <Border Style="{DynamicResource CardBorder}" Padding="14" Margin="0,0,0,12">
+                    <StackPanel>
+                        <TextBlock Text="曲线与转弯处理模式" Style="{DynamicResource SectionTitle}" Margin="0,0,0,8"/>
+                        <StackPanel Orientation="Horizontal" Margin="0,0,0,8">
+                            <RadioButton Content="多段线模式（墙 / 梁 / 箱涵，保棱角）" IsChecked="{Binding IsPolylineMode}" Margin="0,0,14,0"/>
+                            <RadioButton Content="样条顺滑模式（道路 / 护栏，转弯顺滑）" IsChecked="{Binding IsSplineMode}"/>
                         </StackPanel>
-                    </Border>
 
-                    <TextBlock Text="布置模式 (Placement Mode):" FontWeight="SemiBold" Margin="0,0,0,5" Foreground="{DynamicResource PrimaryText}"/>
-                    <StackPanel Orientation="Horizontal" Margin="0,0,0,15">
-                        <RadioButton Content="按距离 (Distance)" IsChecked="{Binding IsByDistance}" Margin="0,0,15,0" Foreground="{DynamicResource PrimaryText}"/>
-                        <RadioButton Content="按参数 (Parameter, 0~1)" IsChecked="{Binding IsByParameter}" Foreground="{DynamicResource PrimaryText}"/>
-                    </StackPanel>
-
-                    <TextBlock Text="细分模式 (Division Mode):" FontWeight="SemiBold" Margin="0,0,0,5" Foreground="{DynamicResource PrimaryText}"/>
-                    <StackPanel Orientation="Horizontal" Margin="0,0,0,15">
-                        <RadioButton Content="固定间距 (Spacing)" IsChecked="{Binding IsBySpacing}" Margin="0,0,15,0" Foreground="{DynamicResource PrimaryText}"/>
-                        <RadioButton Content="固定数量 (Count)" IsChecked="{Binding IsByCount}" Foreground="{DynamicResource PrimaryText}"/>
-                    </StackPanel>
-
-                    <Grid Margin="0,0,0,15">
-                        <Grid.ColumnDefinitions>
-                            <ColumnDefinition Width="*"/>
-                            <ColumnDefinition Width="10"/>
-                            <ColumnDefinition Width="*"/>
-                        </Grid.ColumnDefinitions>
-                        <StackPanel Grid.Column="0">
-                            <TextBlock Text="布置起点 (Start Position):" Foreground="{DynamicResource SecondaryText}" Margin="0,0,0,5"/>
-                            <TextBox Text="{Binding StartValue, UpdateSourceTrigger=LostFocus}"/>
+                        <!-- 多段线选项 -->
+                        <StackPanel Margin="18,0,0,0" IsEnabled="{Binding IsPolylineMode}">
+                            <CheckBox Content="强制在每个多段线折点放截面（防止 Loft 拐角切角）" IsChecked="{Binding ForcePolylineVertices}" Margin="0,2"/>
+                            <CheckBox Content="折点截面朝向取前后角平分线（防止 90° 转弯变薄扭曲）" IsChecked="{Binding MiterCornerTangent}" Margin="0,2"/>
+                            <CheckBox Content="仅在顶点处放置（纯直段墙梁最轻，忽略下方间距）" IsChecked="{Binding PolylineVerticesOnly}" Margin="0,2,0,4"/>
                         </StackPanel>
-                        <StackPanel Grid.Column="2">
-                            <TextBlock Text="布置终点 (End Position):" Foreground="{DynamicResource SecondaryText}" Margin="0,0,0,5"/>
-                            <TextBox Text="{Binding EndValue, UpdateSourceTrigger=LostFocus}"/>
+
+                        <!-- 样条顺滑选项 -->
+                        <StackPanel Margin="18,4,0,0" IsEnabled="{Binding IsSplineMode}">
+                            <StackPanel Orientation="Horizontal" VerticalAlignment="Center" Margin="0,2">
+                                <RadioButton Content="拐角倒圆角（道路最稳，不甩尾）" IsChecked="{Binding UseCornerFillet}" Margin="0,0,10,0"/>
+                                <TextBlock Text="半径(mm):" Style="{DynamicResource FieldLabel}" Margin="0,0,6,0"/>
+                                <TextBox Text="{Binding FilletRadiusMm, UpdateSourceTrigger=LostFocus}" Width="74" Height="26" Padding="6,2" IsEnabled="{Binding UseCornerFillet}"/>
+                            </StackPanel>
+                            <RadioButton Content="Hermite 样条过点拟合（原生样条/圆弧自动保持原样）" IsChecked="{Binding UseHermiteSpline}" Margin="0,4,0,0"/>
                         </StackPanel>
-                    </Grid>
-
-                    <StackPanel Margin="0,0,0,15">
-                        <TextBlock Text="{Binding SpacingOrCountLabel}" Foreground="{DynamicResource SecondaryText}" Margin="0,0,0,5"/>
-                        <TextBox Text="{Binding StepValue, UpdateSourceTrigger=LostFocus}"/>
                     </StackPanel>
+                </Border>
 
-                    <TextBlock Text="方向选项 (Orientation Options):" FontWeight="SemiBold" Margin="0,0,0,5" Foreground="{DynamicResource PrimaryText}"/>
-                    <CheckBox Content="对齐切线 (Align to Curve Tangent)" IsChecked="{Binding AlignToCurve}" Margin="0,0,0,8" Foreground="{DynamicResource PrimaryText}"/>
-                    <CheckBox Content="保持垂直 (Keep Z Vertical)" IsChecked="{Binding KeepVertical}" Margin="0,0,0,8" Foreground="{DynamicResource PrimaryText}"/>
-                    <CheckBox Content="反转路线首尾" IsChecked="{Binding ReversePath}" Margin="0,0,0,8" Foreground="{DynamicResource PrimaryText}"/>
-                    <CheckBox Content="末尾不足一个间距时，在终点补放一个实例" IsChecked="{Binding IncludeRemainderEndpoint}" Margin="0,0,0,15" Foreground="{DynamicResource PrimaryText}"
-                              ToolTip="仅固定间距模式生效；固定数量模式本身已经包含终点。"/>
+                <!-- 4. 高程设置 -->
+                <Border Style="{DynamicResource CardBorder}" Padding="14" Margin="0,0,0,12">
+                    <StackPanel>
+                        <TextBlock Text="高程设置" Style="{DynamicResource SectionTitle}" Margin="0,0,0,8"/>
+                        <Grid Margin="0,0,0,6">
+                            <Grid.ColumnDefinitions>
+                                <ColumnDefinition Width="74"/>
+                                <ColumnDefinition Width="*"/>
+                            </Grid.ColumnDefinitions>
+                            <TextBlock Grid.Column="0" Text="基准标高:" Style="{DynamicResource FieldLabel}"/>
+                            <ComboBox Grid.Column="1" ItemsSource="{Binding AvailableLevels}" DisplayMemberPath="Name" SelectedItem="{Binding SelectedLevel}"/>
+                        </Grid>
+                        <TextBlock Text="{Binding SelectedLevelElevationDisplay}" Foreground="{DynamicResource AccentLight}" FontSize="12" Margin="0,0,0,8"/>
 
-                    <StackPanel Margin="0,0,0,15">
-                        <TextBlock Text="旋转偏移 (Rotation Offset, °):" Foreground="{DynamicResource SecondaryText}" Margin="0,0,0,5"/>
-                        <TextBox Text="{Binding RotationOffset, UpdateSourceTrigger=LostFocus}"/>
-                        <TextBlock Text="注: 默认朝向(0)对齐垂直方向90至-90" Foreground="{DynamicResource SecondaryText}" FontSize="11" Margin="0,2,0,0"/>
+                        <CheckBox Content="忽略路径/DWG 自身 Z 值（改为按起终点高程线性插值）" IsChecked="{Binding IgnorePathZ}" Margin="0,0,0,8"/>
+
+                        <Grid>
+                            <Grid.ColumnDefinitions>
+                                <ColumnDefinition Width="*"/>
+                                <ColumnDefinition Width="12"/>
+                                <ColumnDefinition Width="*"/>
+                            </Grid.ColumnDefinitions>
+                            <StackPanel Grid.Column="0">
+                                <TextBlock Text="{Binding StartElevationLabel}" Style="{DynamicResource FieldLabel}" Margin="0,0,0,4"/>
+                                <TextBox Text="{Binding StartElevationMm, UpdateSourceTrigger=LostFocus}"/>
+                            </StackPanel>
+                            <StackPanel Grid.Column="2" IsEnabled="{Binding IgnorePathZ}">
+                                <TextBlock Text="终点高程 (mm):" Style="{DynamicResource FieldLabel}" Margin="0,0,0,4"/>
+                                <TextBox Text="{Binding EndElevationMm, UpdateSourceTrigger=LostFocus}"/>
+                            </StackPanel>
+                        </Grid>
+                        <TextBlock Text="{Binding ElevationModeHint}" TextWrapping="Wrap" Style="{DynamicResource SecondaryLabel}" Margin="0,8,0,0"/>
+                        <TextBlock Text="勾选忽略 Z 时：实际世界高度 = 基准标高的项目坐标高程 + 输入高程；首尾实例精确对应起/终点高程，中间实例线性插值。"
+                                   TextWrapping="Wrap" Style="{DynamicResource SecondaryLabel}" Margin="0,4,0,0"/>
                     </StackPanel>
+                </Border>
+
+                <!-- 5. 间距与方向 -->
+                <Border Style="{DynamicResource CardBorder}" Padding="14" Margin="0,0,0,0">
+                    <StackPanel>
+                        <TextBlock Text="间距、范围与方向" Style="{DynamicResource SectionTitle}" Margin="0,0,0,8"/>
+
+                        <CheckBox Content="每条路径自动走完全程（0 ~ 100%，多路径不同长度推荐勾选）" IsChecked="{Binding FullPathRange}" Margin="0,0,0,8"/>
+
+                        <StackPanel Orientation="Horizontal" Margin="0,0,0,8">
+                            <RadioButton Content="固定间距 (Spacing)" IsChecked="{Binding IsBySpacing}" Margin="0,0,16,0"/>
+                            <RadioButton Content="固定数量 (Count)" IsChecked="{Binding IsByCount}" Margin="0,0,16,0"/>
+                            <RadioButton Content="距离(mm)" IsChecked="{Binding IsByDistance}" GroupName="UnitMode" Margin="0,0,10,0"/>
+                            <RadioButton Content="参数(0~1)" IsChecked="{Binding IsByParameter}" GroupName="UnitMode"/>
+                        </StackPanel>
+
+                        <Grid Margin="0,0,0,10">
+                            <Grid.ColumnDefinitions>
+                                <ColumnDefinition Width="*"/>
+                                <ColumnDefinition Width="10"/>
+                                <ColumnDefinition Width="*"/>
+                                <ColumnDefinition Width="10"/>
+                                <ColumnDefinition Width="*"/>
+                            </Grid.ColumnDefinitions>
+                            <StackPanel Grid.Column="0">
+                                <TextBlock Text="{Binding SpacingOrCountLabel}" Style="{DynamicResource FieldLabel}" Margin="0,0,0,4"/>
+                                <TextBox Text="{Binding StepValue, UpdateSourceTrigger=LostFocus}"/>
+                            </StackPanel>
+                            <StackPanel Grid.Column="2" IsEnabled="{Binding UseCustomRange}">
+                                <TextBlock Text="起点位置:" Style="{DynamicResource FieldLabel}" Margin="0,0,0,4"/>
+                                <TextBox Text="{Binding StartValue, UpdateSourceTrigger=LostFocus}"/>
+                            </StackPanel>
+                            <StackPanel Grid.Column="4" IsEnabled="{Binding UseCustomRange}">
+                                <TextBlock Text="终点位置:" Style="{DynamicResource FieldLabel}" Margin="0,0,0,4"/>
+                                <TextBox Text="{Binding EndValue, UpdateSourceTrigger=LostFocus}"/>
+                            </StackPanel>
+                        </Grid>
+
+                        <WrapPanel Orientation="Horizontal" Margin="0,0,0,8">
+                            <CheckBox Content="对齐切线" IsChecked="{Binding AlignToCurve}" Margin="0,2,16,2"/>
+                            <CheckBox Content="保持 Z 轴竖直（防 3D 拧麻花）" IsChecked="{Binding KeepVertical}" Margin="0,2,16,2"/>
+                            <CheckBox Content="反转路线首尾" IsChecked="{Binding ReversePath}" Margin="0,2,16,2"/>
+                            <CheckBox Content="终点补放实例" IsChecked="{Binding IncludeRemainderEndpoint}" Margin="0,2,0,2"/>
+                        </WrapPanel>
+
+                        <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
+                            <TextBlock Text="旋转偏移 (°):" Style="{DynamicResource FieldLabel}" Margin="0,0,8,0"/>
+                            <TextBox Text="{Binding RotationOffset, UpdateSourceTrigger=LostFocus}" Width="88" Height="28" Padding="6,2"/>
+                        </StackPanel>
+                    </StackPanel>
+                </Border>
+            </StackPanel>
+        </ScrollViewer>
+
+        <!-- 底部状态栏与操作 -->
+        <Border Grid.Row="1" Style="{DynamicResource BottomBar}">
+            <DockPanel LastChildFill="True">
+                <StackPanel DockPanel.Dock="Right" Orientation="Horizontal">
+                    <Button x:Name="BtnLaunchLoft" Content="直接生成实体" Style="{DynamicResource StandardButton}" Padding="12,5" Click="LaunchLoft_Click" Margin="0,0,8,0"
+                            ToolTip="直接对本次布置的有序轮廓启动「实体生成(Loft)」。若需先用 Dynamo/手动改轮廓宽高等参数，改完后再去点 Ribbon 上的「实体生成 → 载入上次线性布置」即可。"/>
+                    <Button Content="开始布置" Style="{DynamicResource PrimaryButton}" Padding="16,5" Click="StartPlacement_Click" Margin="0,0,8,0"/>
+                    <Button Content="关闭" Style="{DynamicResource StandardButton}" Width="72" Click="CloseButton_Click"/>
                 </StackPanel>
-            </ScrollViewer>
-
-            <!-- Bottom Action -->
-            <Border Grid.Row="2" Background="{DynamicResource PanelBg}" CornerRadius="0,0,8,8" BorderBrush="{DynamicResource WindowBorder}" BorderThickness="0,1,0,0">
-                <DockPanel Margin="14,0">
-                    <Button DockPanel.Dock="Right" Content="开始布置" Click="StartPlacement_Click" Width="110" Height="32"
-                            Margin="10,0,0,0" VerticalAlignment="Center" Style="{DynamicResource PrimaryButton}"/>
-                    <TextBlock x:Name="PlacementStatus" VerticalAlignment="Center" TextTrimming="CharacterEllipsis"
-                               Foreground="{DynamicResource SecondaryText}"/>
-                </DockPanel>
-            </Border>
-        </Grid>
-    </Border>
-</Window>
+                <TextBlock x:Name="PlacementStatus" Style="{DynamicResource SecondaryLabel}" VerticalAlignment="Center" TextWrapping="Wrap" Margin="0,0,10,0"/>
+            </DockPanel>
+        </Border>
+    </Grid>
+</controls:YangWindow>

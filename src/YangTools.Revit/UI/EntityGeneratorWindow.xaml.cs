@@ -9,10 +9,11 @@ using Autodesk.Revit.UI;
 using Microsoft.Win32;
 using YangTools.Revit.Core;
 using YangTools.Revit.Models;
+using YangTools.Revit.UI.Controls;
 
 namespace YangTools.Revit.UI
 {
-    public partial class EntityGeneratorWindow : Window
+    public partial class EntityGeneratorWindow : YangWindow
     {
         private readonly UIApplication _uiapp;
         private readonly Document _doc;
@@ -140,8 +141,17 @@ namespace YangTools.Revit.UI
 
         private void UpdateProfileLabel()
         {
-            if (State.Profiles.Count > 0)
+            List<List<FamilyInstance>> groups = State.GetEffectiveGroups();
+            if (groups.Count > 1)
             {
+                int total = groups.Sum(g => g.Count);
+                TxtProfiles.Text = $"已载入 {groups.Count} 条路径（共 {total} 个轮廓，将按路径顺序批量生成 {groups.Count} 个 Loft 实体）";
+                TxtProfiles.ToolTip = string.Join("\n", groups.Select((g, i) => $"路径 {i + 1}: {g.Count} 个轮廓"));
+                TxtProfiles.SetResourceReference(System.Windows.Controls.TextBlock.ForegroundProperty, "SuccessColor");
+            }
+            else if (groups.Count == 1)
+            {
+                State.Profiles = groups[0];
                 var ids = string.Join(", ", State.Profiles.Select(p => p.Id.ToString()));
                 TxtProfiles.Text = $"已选择 {State.Profiles.Count} 个轮廓（按选择顺序放样）";
                 TxtProfiles.ToolTip = $"轮廓实例 IDs（选择顺序）：{ids}";
@@ -153,6 +163,36 @@ namespace YangTools.Revit.UI
                 TxtProfiles.ToolTip = null;
                 TxtProfiles.SetResourceReference(System.Windows.Controls.TextBlock.ForegroundProperty, "DangerBg");
             }
+
+            List<List<FamilyInstance>> cached = LinearPlacementBatchStore.ResolveValidGroups(_doc);
+            if (cached.Count > 0)
+            {
+                int cachedTotal = cached.Sum(g => g.Count);
+                BtnLoadLinearBatch.Content = $"载入上次线性布置 ({cached.Count}路径/{cachedTotal}轮廓)";
+                BtnLoadLinearBatch.IsEnabled = true;
+            }
+            else
+            {
+                BtnLoadLinearBatch.Content = "载入上次线性布置（暂无记录）";
+                BtnLoadLinearBatch.IsEnabled = false;
+            }
+        }
+
+        private void BtnLoadLinearBatch_Click(object sender, RoutedEventArgs e)
+        {
+            List<List<FamilyInstance>> groups = LinearPlacementBatchStore.ResolveValidGroups(_doc);
+            if (groups.Count == 0)
+            {
+                TaskDialog.Show("实体生成", "当前文档暂无可用的最近线性布置轮廓记录（或实例已被删除）。");
+                UpdateProfileLabel();
+                return;
+            }
+
+            State.ProfileGroups = groups;
+            State.Profiles = groups[0];
+            UpdateProfileLabel();
+            TxtStatus.Text = $"已按路线顺序载入 {groups.Count} 条路径的轮廓（已保留 Dynamo/手动修改后的参数）。";
+            TxtStatus.SetResourceReference(System.Windows.Controls.TextBlock.ForegroundProperty, "SuccessColor");
         }
 
         private void BtnSelectProfiles_Click(object sender, RoutedEventArgs e)
@@ -193,8 +233,8 @@ namespace YangTools.Revit.UI
 
         private void ValidateInput()
         {
-            if (State.Profiles.Count < 2)
-                throw new InvalidOperationException("请至少选择两个轮廓实例。当前选择数量不足。 ");
+            if (State.GetEffectiveGroups().Count == 0)
+                throw new InvalidOperationException("请至少选择两个轮廓实例，或点击“载入上次线性布置”。");
 
             if (string.IsNullOrWhiteSpace(TxtFamilyName.Text))
                 throw new InvalidOperationException("新建族名称不能为空。");

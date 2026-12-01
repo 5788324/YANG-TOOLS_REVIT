@@ -8,9 +8,20 @@ namespace YangTools.Revit.UI
 {
     public class LinearPlacementViewModel : INotifyPropertyChanged
     {
-        public List<Curve>? ChainedCurves { get; set; }
+        public List<List<Curve>> PathGroups { get; set; } = new();
 
-        private string _pathInfoText = "未选择路线";
+        public List<Curve>? ChainedCurves
+        {
+            get => PathGroups.Count > 0 ? PathGroups[0] : null;
+            set
+            {
+                PathGroups = value != null && value.Count > 0
+                    ? new List<List<Curve>> { value }
+                    : new List<List<Curve>>();
+            }
+        }
+
+        private string _pathInfoText = "未选择路线（支持框选多根线或从 DWG 图层导入）";
         public string PathInfoText
         {
             get => _pathInfoText;
@@ -24,7 +35,7 @@ namespace YangTools.Revit.UI
             set { _totalLengthDisplay = value; OnPropertyChanged(); }
         }
 
-        private List<FamilySymbol> _availableSymbols = new List<FamilySymbol>();
+        private List<FamilySymbol> _availableSymbols = new();
         public List<FamilySymbol> AvailableSymbols
         {
             get => _availableSymbols;
@@ -38,7 +49,7 @@ namespace YangTools.Revit.UI
             set { _selectedSymbol = value; OnPropertyChanged(); }
         }
 
-        private List<Level> _availableLevels = new List<Level>();
+        private List<Level> _availableLevels = new();
         public List<Level> AvailableLevels
         {
             get => _availableLevels;
@@ -73,6 +84,26 @@ namespace YangTools.Revit.UI
             }
         }
 
+        private bool _ignorePathZ = false;
+        public bool IgnorePathZ
+        {
+            get => _ignorePathZ;
+            set
+            {
+                if (_ignorePathZ == value) return;
+                _ignorePathZ = value;
+                OnPropertyChanged();
+                OnPropertyChanged(nameof(ElevationModeHint));
+                OnPropertyChanged(nameof(StartElevationLabel));
+            }
+        }
+
+        public string StartElevationLabel => IgnorePathZ ? "起点高程 (mm):" : "Z 附加偏移 (mm):";
+
+        public string ElevationModeHint => IgnorePathZ
+            ? "已勾选：忽略路径/DWG 自身 Z 值，首尾实例按基准标高 + 起终点高程线性插值。"
+            : "默认保留路径/DWG 的实际 3D Z 坐标（适合三维多段线/道路坡道），可填 Z 附加偏移整体平移。";
+
         private double _startElevationMm;
         public double StartElevationMm
         {
@@ -86,6 +117,83 @@ namespace YangTools.Revit.UI
             get => _endElevationMm;
             set { _endElevationMm = value; OnPropertyChanged(); }
         }
+
+        // ===== 曲线类型模式：多段线（墙/梁） vs 样条顺滑（道路/护栏） =====
+        private bool _isPolylineMode = true;
+        public bool IsPolylineMode
+        {
+            get => _isPolylineMode;
+            set
+            {
+                if (_isPolylineMode == value) return;
+                _isPolylineMode = value;
+                OnPropertyChanged();
+                OnPropertyChanged(nameof(IsSplineMode));
+            }
+        }
+
+        public bool IsSplineMode
+        {
+            get => !_isPolylineMode;
+            set => IsPolylineMode = !value;
+        }
+
+        private bool _forcePolylineVertices = true;
+        public bool ForcePolylineVertices
+        {
+            get => _forcePolylineVertices;
+            set { _forcePolylineVertices = value; OnPropertyChanged(); }
+        }
+
+        private bool _miterCornerTangent = true;
+        public bool MiterCornerTangent
+        {
+            get => _miterCornerTangent;
+            set { _miterCornerTangent = value; OnPropertyChanged(); }
+        }
+
+        private bool _polylineVerticesOnly;
+        public bool PolylineVerticesOnly
+        {
+            get => _polylineVerticesOnly;
+            set { _polylineVerticesOnly = value; OnPropertyChanged(); }
+        }
+
+        private bool _useCornerFillet = true;
+        public bool UseCornerFillet
+        {
+            get => _useCornerFillet;
+            set
+            {
+                if (_useCornerFillet == value) return;
+                _useCornerFillet = value;
+                OnPropertyChanged();
+                OnPropertyChanged(nameof(UseHermiteSpline));
+            }
+        }
+
+        public bool UseHermiteSpline
+        {
+            get => !_useCornerFillet;
+            set => UseCornerFillet = !value;
+        }
+
+        private double _filletRadiusMm = 3000;
+        public double FilletRadiusMm
+        {
+            get => _filletRadiusMm;
+            set { _filletRadiusMm = value; OnPropertyChanged(); }
+        }
+
+        // ===== 布置与细分模式 =====
+        private bool _fullPathRange = true;
+        public bool FullPathRange
+        {
+            get => _fullPathRange;
+            set { _fullPathRange = value; OnPropertyChanged(); OnPropertyChanged(nameof(UseCustomRange)); }
+        }
+
+        public bool UseCustomRange => !_fullPathRange;
 
         private bool _isByDistance = true;
         public bool IsByDistance
@@ -102,7 +210,7 @@ namespace YangTools.Revit.UI
                     {
                         StartValue = 0;
                         EndValue = 10000;
-                        StepValue = 1000;
+                        StepValue = 2000;
                     }
                     else
                     {
@@ -113,6 +221,7 @@ namespace YangTools.Revit.UI
                 }
             }
         }
+
         public bool IsByParameter
         {
             get => !_isByDistance;
@@ -131,17 +240,18 @@ namespace YangTools.Revit.UI
                     OnPropertyChanged();
                     OnPropertyChanged(nameof(IsByCount));
                     OnPropertyChanged(nameof(SpacingOrCountLabel));
-                    StepValue = _isBySpacing ? (IsByDistance ? 1000 : 0.1) : 10;
+                    StepValue = _isBySpacing ? (IsByDistance ? 2000 : 0.1) : 10;
                 }
             }
         }
+
         public bool IsByCount
         {
             get => !_isBySpacing;
             set => IsBySpacing = !value;
         }
 
-        public string SpacingOrCountLabel => IsBySpacing ? "间距数值 (Spacing Value):" : "个数数值 (Count):";
+        public string SpacingOrCountLabel => IsBySpacing ? "间距数值 (mm 或 0~1):" : "每条路径个数 (Count):";
 
         private double _startValue = 0;
         public double StartValue
@@ -157,7 +267,7 @@ namespace YangTools.Revit.UI
             set { _endValue = value; OnPropertyChanged(); }
         }
 
-        private double _stepValue = 1000;
+        private double _stepValue = 2000;
         public double StepValue
         {
             get => _stepValue;
@@ -178,7 +288,6 @@ namespace YangTools.Revit.UI
             set { _keepVertical = value; OnPropertyChanged(); }
         }
 
-
         private bool _reversePath;
         public bool ReversePath
         {
@@ -186,7 +295,7 @@ namespace YangTools.Revit.UI
             set { _reversePath = value; OnPropertyChanged(); }
         }
 
-        private bool _includeRemainderEndpoint;
+        private bool _includeRemainderEndpoint = true;
         public bool IncludeRemainderEndpoint
         {
             get => _includeRemainderEndpoint;

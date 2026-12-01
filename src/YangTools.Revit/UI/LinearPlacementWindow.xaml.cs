@@ -7,11 +7,13 @@ using System.Windows.Controls;
 using TextBox = System.Windows.Controls.TextBox;
 using Autodesk.Revit.DB;
 using Autodesk.Revit.UI;
+using YangTools.Revit.Commands;
 using YangTools.Revit.Core;
+using YangTools.Revit.UI.Controls;
 
 namespace YangTools.Revit.UI
 {
-    public partial class LinearPlacementWindow : Window
+    public partial class LinearPlacementWindow : YangWindow
     {
         private readonly UIApplication _uiapp;
         private LinearPlacementViewModel _viewModel;
@@ -179,9 +181,6 @@ namespace YangTools.Revit.UI
             if (_isClosed) return;
             long version = ++_pathVersion;
 
-            // The bound ExternalEvent may be skipped after a document switch.
-            // Hide only after RevitEventHandler has validated the original document;
-            // otherwise a rejected event could leave this modeless window hidden forever.
             _handler.EnqueueAndRaise(_externalEvent, app =>
             {
                 if (_isClosed || version != _pathVersion) return;
@@ -189,18 +188,19 @@ namespace YangTools.Revit.UI
                 {
                     Hide();
                     var engine = new LinearPlacementEngine(app.ActiveUIDocument);
-                    var curves = engine.PickAndExtractCurves();
-                    
+                    List<List<Curve>>? groups = engine.PickAndExtractMultiPaths();
+
                     Dispatcher.Invoke(() =>
                     {
                         if (_isClosed || version != _pathVersion) return;
-                        if (curves != null && curves.Count > 0)
+                        if (groups != null && groups.Count > 0)
                         {
                             PlacementStatus.Text = string.Empty;
-                            _viewModel.ChainedCurves = curves;
-                            double totalLenMm = curves.Sum(c => c.Length) * 304.8;
+                            _viewModel.PathGroups = groups;
+                            int segCount = groups.Sum(g => g.Count);
+                            double totalLenMm = groups.SelectMany(g => g).Sum(c => c.Length) * 304.8;
                             _viewModel.TotalLengthDisplay = $"总长: {totalLenMm:F0} mm";
-                            _viewModel.PathInfoText = $"已拾取 {curves.Count} 段曲线, 总长 {totalLenMm:F0} mm";
+                            _viewModel.PathInfoText = $"已框选 {groups.Count} 条独立路径（共 {segCount} 段，总长 {totalLenMm:F0} mm）";
                         }
                     });
                 }
@@ -217,7 +217,69 @@ namespace YangTools.Revit.UI
                     if (!_isClosed && version == _pathVersion)
                         Dispatcher.Invoke(() => { Show(); Activate(); });
                 }
-                }, "拾取路线", showSuccess: false);
+            }, "拾取多线路径", showSuccess: false);
+        }
+
+        private void PickDwgLayers_Click(object sender, RoutedEventArgs e)
+        {
+            if (_isClosed) return;
+            long version = ++_pathVersion;
+
+            _handler.EnqueueAndRaise(_externalEvent, app =>
+            {
+                if (_isClosed || version != _pathVersion) return;
+                try
+                {
+                    Hide();
+                    var engine = new LinearPlacementEngine(app.ActiveUIDocument);
+                    var picked = engine.PickDwgLayerPaths(app.MainWindowHandle);
+
+                    Dispatcher.Invoke(() =>
+                    {
+                        if (_isClosed || version != _pathVersion) return;
+                        if (picked.HasValue && picked.Value.Paths.Count > 0)
+                        {
+                            PlacementStatus.Text = string.Empty;
+                            _viewModel.PathGroups = picked.Value.Paths;
+                            int segCount = picked.Value.Paths.Sum(g => g.Count);
+                            double totalLenMm = picked.Value.Paths.SelectMany(g => g).Sum(c => c.Length) * 304.8;
+                            _viewModel.TotalLengthDisplay = $"总长: {totalLenMm:F0} mm";
+                            _viewModel.PathInfoText = $"DWG [{picked.Value.DwgName}] {picked.Value.SelectedLayers.Count} 个图层 → {picked.Value.Paths.Count} 条路径（{segCount} 段）";
+                        }
+                    });
+                }
+                catch (Autodesk.Revit.Exceptions.OperationCanceledException)
+                {
+                }
+                catch (Exception ex)
+                {
+                    if (!_isClosed && version == _pathVersion)
+                        Dispatcher.Invoke(() => TaskDialog.Show("错误", "导入 DWG 图层失败: " + ex.Message));
+                }
+                finally
+                {
+                    if (!_isClosed && version == _pathVersion)
+                        Dispatcher.Invoke(() => { Show(); Activate(); });
+                }
+            }, "从 DWG 图层导入路径", showSuccess: false);
+        }
+
+        private void LaunchLoft_Click(object sender, RoutedEventArgs e)
+        {
+            if (_isClosed) return;
+            _handler.EnqueueAndRaise(_externalEvent, app =>
+            {
+                if (_isClosed) return;
+                List<List<FamilyInstance>> groups = LinearPlacementBatchStore.ResolveValidGroups(_doc);
+                if (groups.Count == 0)
+                {
+                    Dispatcher.Invoke(() => TaskDialog.Show("直接生成实体", "请先点击「开始布置」生成轮廓，再点击生成实体。"));
+                    return;
+                }
+
+                string msg = string.Empty;
+                EntityGeneratorCommand.RunInteractive(app, groups, ref msg);
+            }, "直接生成 Loft 实体", showSuccess: false);
         }
 
         private void StartPlacement_Click(object sender, RoutedEventArgs e)
