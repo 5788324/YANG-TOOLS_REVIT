@@ -270,7 +270,8 @@ namespace YangTools.Revit.UI
             _handler.EnqueueAndRaise(_externalEvent, app =>
             {
                 if (_isClosed) return;
-                List<List<FamilyInstance>> groups = LinearPlacementBatchStore.ResolveValidGroups(_doc);
+                Document activeDoc = app.ActiveUIDocument?.Document ?? _doc;
+                List<List<FamilyInstance>> groups = LinearPlacementBatchStore.ResolveValidGroups(activeDoc);
                 if (groups.Count == 0)
                 {
                     Dispatcher.Invoke(() => TaskDialog.Show("直接生成实体", "请先点击「开始布置」生成轮廓，再点击生成实体。"));

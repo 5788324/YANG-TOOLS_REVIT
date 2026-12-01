@@ -30,7 +30,7 @@ namespace YangTools.Revit.Core
                 FamilyInstance instance = state.Profiles[profileIndex];
                 if (instance == null || !instance.IsValidObject)
                     throw new InvalidOperationException($"第 {profileIndex + 1} 个轮廓实例已失效。");
-                if (instance.Document != doc)
+                if (instance.Document == null || (!instance.Document.Equals(doc) && instance.Document != doc))
                     throw new InvalidOperationException($"第 {profileIndex + 1} 个轮廓不属于当前项目文档。");
                 if (!profileIds.Add(instance.Id.ToString()))
                     throw new InvalidOperationException($"轮廓实例 {instance.Id} 被重复选择，不能用于 Loft。");
