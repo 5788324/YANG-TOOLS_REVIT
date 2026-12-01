@@ -9,9 +9,11 @@ using System.Windows.Data;
 using Autodesk.Revit.DB;
 using YangTools.Revit.Core;
 
+using YangTools.Revit.UI.Controls;
+
 namespace YangTools.Revit.UI
 {
-    public partial class FamilyMaterialBindingWindow : Window
+    public partial class FamilyMaterialBindingWindow : YangWindow
     {
         private readonly Document _document;
         private readonly ObservableCollection<FamilyMaterialBindingRow> _rows = new ObservableCollection<FamilyMaterialBindingRow>();

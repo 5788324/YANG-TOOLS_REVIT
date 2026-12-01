@@ -5,9 +5,11 @@ using System.Windows.Input;
 using System.Windows.Interop;
 using Autodesk.Revit.DB;
 
+using YangTools.Revit.UI.Controls;
+
 namespace YangTools.Revit.UI
 {
-    public partial class LevelModifierWindow : Window
+    public partial class LevelModifierWindow : YangWindow
     {
         public Level SelectedLevel { get; private set; }
         public bool IsOk { get; private set; }

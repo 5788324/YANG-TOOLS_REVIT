@@ -1,5 +1,5 @@
 <?xml version="1.0" encoding="utf-8"?>
-<Window x:Class="YangTools.Revit.UI.BatchTaskWindow"
+<controls:YangWindow x:Class="YangTools.Revit.UI.BatchTaskWindow"
         xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
         xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
         Title="批处理与云链接"
@@ -7,8 +7,9 @@
         WindowStartupLocation="CenterOwner"
         Closing="Window_Closing"
         Background="{DynamicResource WindowBg}"
-        Foreground="{DynamicResource PrimaryText}">
-    <Window.Resources>
+        Foreground="{DynamicResource PrimaryText}"
+        xmlns:controls="clr-namespace:YangTools.Revit.UI.Controls">
+    <controls:YangWindow.Resources>
         <BooleanToVisibilityConverter x:Key="BoolToVis"/>
         <Style TargetType="{x:Type ComboBox}">
             <Setter Property="MinHeight" Value="30"/>
@@ -22,7 +23,7 @@
             <Setter Property="Foreground" Value="{DynamicResource PrimaryText}"/>
             <Setter Property="Margin" Value="0,3,12,3"/>
         </Style>
-    </Window.Resources>
+    </controls:YangWindow.Resources>
 
     <Grid x:Name="RootLayout" Margin="14">
         <Grid.RowDefinitions>
@@ -276,4 +277,4 @@
                     Style="{DynamicResource PrimaryButton}" Width="150" Height="38"/>
         </Grid>
     </Grid>
-</Window>
+</controls:YangWindow>

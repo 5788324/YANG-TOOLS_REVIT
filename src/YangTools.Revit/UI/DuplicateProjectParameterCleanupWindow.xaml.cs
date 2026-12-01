@@ -9,9 +9,11 @@ using Autodesk.Revit.DB;
 using YangTools.Revit.Core.ParameterCleanup;
 using YangTools.Revit.Models.ParameterCleanup;
 
+using YangTools.Revit.UI.Controls;
+
 namespace YangTools.Revit.UI
 {
-    public partial class DuplicateProjectParameterCleanupWindow : Window
+    public partial class DuplicateProjectParameterCleanupWindow : YangWindow
     {
         private readonly Document _document;
         private readonly ParameterScanService _scanService;

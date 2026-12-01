@@ -5,9 +5,11 @@ using System.Windows.Input;
 using Autodesk.Revit.UI;
 using YangTools.Revit.Models;
 
+using YangTools.Revit.UI.Controls;
+
 namespace YangTools.Revit.UI
 {
-    public partial class AlignTextToTextWindow : Window
+    public partial class AlignTextToTextWindow : YangWindow
     {
         public AlignTextToTextState State { get; }
         public TextToolDialogAction Action { get; private set; } = TextToolDialogAction.Cancel;

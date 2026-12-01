@@ -7,6 +7,8 @@ using System.Windows.Controls;
 using System.Windows.Input;
 using YangTools.Revit.Models;
 
+using YangTools.Revit.UI.Controls;
+
 namespace YangTools.Revit.UI
 {
     public enum MergeSortMode
@@ -19,7 +21,7 @@ namespace YangTools.Revit.UI
         YAsc
     }
 
-    public partial class MergeTextWindow : Window
+    public partial class MergeTextWindow : YangWindow
     {
         private readonly Func<(List<TextNote> Notes, string Text)> _prepareMerge;
         internal (List<TextNote> Notes, string Text) PreparedMerge { get; private set; }

@@ -9,9 +9,11 @@ using Autodesk.Revit.DB;
 using YangTools.Revit.Commands;
 using YangTools.Revit.Core;
 
+using YangTools.Revit.UI.Controls;
+
 namespace YangTools.Revit.UI
 {
-    public partial class ViewGraphicCleanerWindow : Window
+    public partial class ViewGraphicCleanerWindow : YangWindow
     {
         private readonly Document _doc;
         private ObservableCollection<CleanerViewItem> _allViews;

@@ -7,13 +7,15 @@ using System.Windows.Input;
 using Autodesk.Revit.UI;
 using YangTools.Revit.Models;
 
+using YangTools.Revit.UI.Controls;
+
 namespace YangTools.Revit.UI
 {
     public enum SortMode { SelectionOrder, XAsc, XDesc, YAsc, YDesc }
     public enum DistributeDirection { None, X, Y }
     public enum AlignMode { None, AlignX, AlignY }
 
-    public partial class DistributeTextWindow : Window
+    public partial class DistributeTextWindow : YangWindow
     {
         public DistributeTextState State { get; }
         public TextToolDialogAction Action { get; private set; } = TextToolDialogAction.Cancel;

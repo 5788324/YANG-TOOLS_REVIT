@@ -1,8 +1,10 @@
 using System.Windows;
 
+using YangTools.Revit.UI.Controls;
+
 namespace YangTools.Revit.UI
 {
-    public partial class ViewScaleLayoutWindow : Window
+    public partial class ViewScaleLayoutWindow : YangWindow
     {
         private readonly int _currentScale;
 

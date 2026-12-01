@@ -1,12 +1,13 @@
 <?xml version="1.0" encoding="utf-8"?>
-<Window x:Class="YangTools.Revit.UI.BooleanGeometryWindow"
+<controls:YangWindow x:Class="YangTools.Revit.UI.BooleanGeometryWindow"
         xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
         xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
         Title="布尔几何" Height="425" Width="620" MinHeight="425" MinWidth="620"
-        WindowStyle="None" AllowsTransparency="True" Background="Transparent"
         WindowStartupLocation="CenterScreen"
-        Loaded="Window_Loaded" MouseDown="Window_MouseDown">
-    <Window.Resources>
+        Loaded="Window_Loaded"
+        MouseDown="Window_MouseDown"
+        xmlns:controls="clr-namespace:YangTools.Revit.UI.Controls">
+    <controls:YangWindow.Resources>
 
         <Style x:Key="StandardButtonStyle" TargetType="{x:Type Button}">
             <Setter Property="Background" Value="{DynamicResource BtnBg}"/>
@@ -50,32 +51,18 @@
                 </Setter.Value>
             </Setter>
         </Style>
+    </controls:YangWindow.Resources>
 
-        <Style TargetType="{x:Type RadioButton}">
-            <Setter Property="Foreground" Value="{DynamicResource PrimaryText}"/>
-            <Setter Property="Margin" Value="0,0,15,0"/>
-        </Style>
-        <Style TargetType="{x:Type CheckBox}">
-            <Setter Property="Foreground" Value="{DynamicResource PrimaryText}"/>
-            <Setter Property="Margin" Value="0,0,0,10"/>
-        </Style>
-    </Window.Resources>
-
-    <Border Background="{DynamicResource WindowBg}" BorderBrush="{DynamicResource WindowBorder}" BorderThickness="1" CornerRadius="8">
+    <Border Background="{DynamicResource WindowBg}" BorderBrush="{DynamicResource WindowBorder}" BorderThickness="0" CornerRadius="0">
         <Grid>
             <Grid.RowDefinitions>
-                <RowDefinition Height="Auto"/>
+                <RowDefinition Height="0"/>
                 <RowDefinition Height="*"/>
                 <RowDefinition Height="Auto"/>
             </Grid.RowDefinitions>
 
             <!-- Title Bar -->
-            <Border Grid.Row="0" CornerRadius="8,8,0,0" Background="{DynamicResource TitleBarGradient}">
-                <Grid>
-                    <TextBlock Text="布尔几何" Foreground="{DynamicResource TitleText}" FontSize="14" FontWeight="Bold" Margin="15,10" VerticalAlignment="Center"/>
-                    <Button Style="{DynamicResource CloseButton}" Click="CloseButton_Click"/>
-                </Grid>
-            </Border>
+            <!-- TitleBar provided by YangWindow -->
 
             <!-- Content -->
             <Grid Grid.Row="1" Margin="20">
@@ -156,4 +143,4 @@
             </Border>
         </Grid>
     </Border>
-</Window>
+</controls:YangWindow>

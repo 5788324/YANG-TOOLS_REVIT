@@ -7,9 +7,11 @@ using System.Windows.Controls;
 using Autodesk.Revit.DB;
 using YangTools.Revit.Core;
 
+using YangTools.Revit.UI.Controls;
+
 namespace YangTools.Revit.UI
 {
-    public partial class FamilyInstanceCoordinatesWindow : Window
+    public partial class FamilyInstanceCoordinatesWindow : YangWindow
     {
         private readonly Document _document;
         private readonly Transform[] _fromInternal;

@@ -14,9 +14,11 @@ using YangTools.Revit.Core;
 using YangTools.Revit.Core.Sheets;
 using YangTools.Revit.Models;
 
+using YangTools.Revit.UI.Controls;
+
 namespace YangTools.Revit.UI
 {
-    public partial class SheetManagerWindow : Window, INotifyPropertyChanged
+    public partial class SheetManagerWindow : YangWindow, INotifyPropertyChanged
     {
         private UIApplication _uiapp;
         private Document _doc;

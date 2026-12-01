@@ -1,8 +1,10 @@
 using System.Windows;
 
+using YangTools.Revit.UI.Controls;
+
 namespace YangTools.Revit.UI
 {
-    public partial class SimpleInputDialog : Window
+    public partial class SimpleInputDialog : YangWindow
     {
         public string InputText => InputTextBox.Text;
 

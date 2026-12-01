@@ -15,13 +15,15 @@ using YangTools.Revit.Core.Rebar;
 using YangTools.Revit.Models;
 using RevitRebar = Autodesk.Revit.DB.Structure.Rebar;
 
+using YangTools.Revit.UI.Controls;
+
 namespace YangTools.Revit.UI
 {
     /// <summary>
     /// GR01 V1 中文 GUI。窗口层只负责拾取、编辑与结果显示；
     /// Station / spacing / 插值 / Create 统一调用已通过 Runtime 的 RebarGradientSetService。
     /// </summary>
-    public partial class RebarGradientSetWindow : Window
+    public partial class RebarGradientSetWindow : YangWindow
     {
         private readonly UIApplication _uiapp;
         private readonly Document _document;

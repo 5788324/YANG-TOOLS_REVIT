@@ -10,9 +10,11 @@ using System.Windows.Data;
 using Autodesk.Revit.DB;
 using YangTools.Revit.Core;
 
+using YangTools.Revit.UI.Controls;
+
 namespace YangTools.Revit.UI
 {
-    public partial class FamilyCategoryChangeWindow : Window
+    public partial class FamilyCategoryChangeWindow : YangWindow
     {
         private readonly ObservableCollection<FamilyCategoryRow> _rows;
         private readonly ICollectionView _view;

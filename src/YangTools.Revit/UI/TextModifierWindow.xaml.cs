@@ -10,9 +10,11 @@ using Autodesk.Revit.DB;
 using Autodesk.Revit.UI;
 using YangTools.Revit.Core;
 
+using YangTools.Revit.UI.Controls;
+
 namespace YangTools.Revit.UI
 {
-    public partial class TextModifierWindow : Window
+    public partial class TextModifierWindow : YangWindow
     {
         private readonly ExternalCommandData _commandData;
         private readonly UIDocument _uiDoc;

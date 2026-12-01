@@ -8,9 +8,11 @@ using System.Windows.Input;
 using Autodesk.Revit.DB;
 using YangTools.Revit.Core;
 
+using YangTools.Revit.UI.Controls;
+
 namespace YangTools.Revit.UI
 {
-    public partial class PasteCadWindow : Window
+    public partial class PasteCadWindow : YangWindow
     {
         private readonly UserSettings _settings;
         private readonly bool _supportsThisViewOnly;

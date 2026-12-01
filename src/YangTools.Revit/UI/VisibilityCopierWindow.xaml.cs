@@ -7,6 +7,8 @@ using System.Windows.Input;
 using Autodesk.Revit.DB;
 using YangTools.Revit.Core;
 
+using YangTools.Revit.UI.Controls;
+
 namespace YangTools.Revit.UI
 {
     public class ViewItem : System.ComponentModel.INotifyPropertyChanged
@@ -47,7 +49,7 @@ namespace YangTools.Revit.UI
         public event System.ComponentModel.PropertyChangedEventHandler PropertyChanged;
     }
 
-    public partial class VisibilityCopierWindow : Window
+    public partial class VisibilityCopierWindow : YangWindow
     {
         private ObservableCollection<ViewItem> AllViews { get; } = new ObservableCollection<ViewItem>();
         private ObservableCollection<ViewItem> TargetViews { get; } = new ObservableCollection<ViewItem>();

@@ -14,9 +14,11 @@ using YangTools.Revit.Core;
 using YangTools.Revit.Core.ProjectAssets;
 using YangTools.Revit.Models;
 
+using YangTools.Revit.UI.Controls;
+
 namespace YangTools.Revit.UI
 {
-    public partial class ProjectAssetManagerWindow : Window
+    public partial class ProjectAssetManagerWindow : YangWindow
     {
         private UIApplication _uiapp;
         private Document _doc;

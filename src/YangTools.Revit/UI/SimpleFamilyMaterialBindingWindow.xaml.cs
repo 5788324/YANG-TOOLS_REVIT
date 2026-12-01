@@ -5,9 +5,11 @@ using System.Windows;
 using Autodesk.Revit.DB;
 using YangTools.Revit.Core;
 
+using YangTools.Revit.UI.Controls;
+
 namespace YangTools.Revit.UI
 {
-    public partial class SimpleFamilyMaterialBindingWindow : Window
+    public partial class SimpleFamilyMaterialBindingWindow : YangWindow
     {
         private readonly Document _document;
         private readonly IList<ElementId> _instanceIds;

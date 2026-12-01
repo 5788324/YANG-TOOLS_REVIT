@@ -1,11 +1,11 @@
 <?xml version="1.0" encoding="utf-8"?>
-<Window x:Class="YangTools.Revit.UI.BatchRenameWindow"
+<controls:YangWindow x:Class="YangTools.Revit.UI.BatchRenameWindow"
         xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
         xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
         Title="批量重命名" Width="400" SizeToContent="Height" MinHeight="260"
         WindowStartupLocation="CenterOwner" ResizeMode="NoResize"
         Background="{DynamicResource WindowBg}" FontFamily="Microsoft YaHei"
-        WindowStyle="ToolWindow">
+        xmlns:controls="clr-namespace:YangTools.Revit.UI.Controls">
     <Grid Margin="15">
         <Grid.RowDefinitions>
             <RowDefinition Height="Auto"/>
@@ -56,4 +56,4 @@
             <Button Content="取消 (Cancel)" Width="80" Padding="5" Click="CancelButton_Click"/>
         </StackPanel>
     </Grid>
-</Window>
+</controls:YangWindow>

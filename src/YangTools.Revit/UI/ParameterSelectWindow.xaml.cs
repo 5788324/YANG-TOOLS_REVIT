@@ -4,9 +4,11 @@ using System.Windows;
 using System.Windows.Controls;
 using System.Windows.Input;
 
+using YangTools.Revit.UI.Controls;
+
 namespace YangTools.Revit.UI
 {
-    public partial class ParameterSelectWindow : Window
+    public partial class ParameterSelectWindow : YangWindow
     {
         public List<string> SelectedParameters { get; private set; } = new List<string>();
 

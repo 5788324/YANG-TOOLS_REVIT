@@ -1,13 +1,11 @@
-﻿<?xml version="1.0" encoding="utf-8"?>
-<Window x:Class="YangTools.Revit.UI.LevelModifierWindow"
+<?xml version="1.0" encoding="utf-8"?>
+<controls:YangWindow x:Class="YangTools.Revit.UI.LevelModifierWindow"
         xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
         xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
         Title="标高修改" Height="250" Width="350"
         WindowStartupLocation="CenterScreen"
-        AllowsTransparency="True" WindowStyle="None"
-        Background="Transparent"
-        MouseDown="Window_MouseDown">
-    <Window.Resources>
+        xmlns:controls="clr-namespace:YangTools.Revit.UI.Controls">
+    <controls:YangWindow.Resources>
         <Style TargetType="{x:Type Button}" x:Key="ActionButtonStyle">
             <Setter Property="Background" Value="{DynamicResource BtnBg}"/>
             <Setter Property="Foreground" Value="{DynamicResource PrimaryText}"/>
@@ -59,50 +57,18 @@
                 </Trigger>
             </Style.Triggers>
         </Style>
+    </controls:YangWindow.Resources>
 
-        <Style TargetType="{x:Type ComboBoxItem}">
-            <Setter Property="Foreground" Value="{DynamicResource PrimaryText}"/>
-            <Setter Property="Background" Value="Transparent"/>
-            <Setter Property="Padding" Value="10,7"/>
-            <Setter Property="FontSize" Value="13"/>
-            <Setter Property="Template">
-                <Setter.Value>
-                    <ControlTemplate TargetType="{x:Type ComboBoxItem}">
-                        <Border x:Name="itemBd" Background="{TemplateBinding Background}" Padding="{TemplateBinding Padding}">
-                            <ContentPresenter/>
-                        </Border>
-                        <ControlTemplate.Triggers>
-                            <Trigger Property="IsHighlighted" Value="True">
-                                <Setter TargetName="itemBd" Property="Background" Value="{DynamicResource AccentColor}"/>
-                                <Setter Property="Foreground" Value="{DynamicResource AccentText}"/>
-                            </Trigger>
-                            <Trigger Property="IsSelected" Value="True">
-                                <Setter TargetName="itemBd" Property="Background" Value="{DynamicResource GridSelected}"/>
-                                <Setter Property="Foreground" Value="{DynamicResource PrimaryText}"/>
-                            </Trigger>
-                        </ControlTemplate.Triggers>
-                    </ControlTemplate>
-                </Setter.Value>
-            </Setter>
-        </Style>
-    </Window.Resources>
-
-    <Border Background="{DynamicResource WindowBg}" BorderBrush="{DynamicResource WindowBorder}" BorderThickness="1" CornerRadius="8">
+    <Border Background="{DynamicResource WindowBg}" BorderBrush="{DynamicResource WindowBorder}" BorderThickness="0" CornerRadius="0">
         <Grid>
             <Grid.RowDefinitions>
-                <RowDefinition Height="40"/>
+                <RowDefinition Height="0"/>
                 <RowDefinition Height="*"/>
                 <RowDefinition Height="60"/>
             </Grid.RowDefinitions>
 
             <!-- Title Bar -->
-            <Border Grid.Row="0" CornerRadius="8,8,0,0"
-                    Background="{DynamicResource TitleBarGradient}">
-                <Grid>
-                    <TextBlock Text="标高修改 - Level Modifier" Foreground="{DynamicResource TitleText}" VerticalAlignment="Center" Margin="15,0" FontWeight="Bold" FontSize="14"/>
-                    <Button Style="{DynamicResource CloseButton}" Click="CloseButton_Click"/>
-                </Grid>
-            </Border>
+            <!-- TitleBar provided by YangWindow -->
 
             <!-- Content Area -->
             <Grid Grid.Row="1" Margin="20">
@@ -126,4 +92,4 @@
             </Border>
         </Grid>
     </Border>
-</Window>
+</controls:YangWindow>

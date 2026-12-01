@@ -5,9 +5,11 @@ using System.Windows;
 using Autodesk.Revit.DB;
 using YangTools.Revit.Core;
 
+using YangTools.Revit.UI.Controls;
+
 namespace YangTools.Revit.UI
 {
-    public partial class FilterAnalysisWindow : Window
+    public partial class FilterAnalysisWindow : YangWindow
     {
         private Document _doc;
         private ParameterFilterElement _filter;

@@ -1,14 +1,14 @@
 <?xml version="1.0" encoding="utf-8"?>
-<Window x:Class="YangTools.Revit.UI.RevisionsWindow"
+<controls:YangWindow x:Class="YangTools.Revit.UI.RevisionsWindow"
         xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
         xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
         Title="选择修订" Height="380" Width="320"
         WindowStartupLocation="CenterOwner" ResizeMode="NoResize"
         Background="{DynamicResource WindowBg}" Foreground="{DynamicResource PrimaryText}"
-        FontFamily="Microsoft YaHei UI" WindowStyle="None" AllowsTransparency="True"
-        BorderBrush="{DynamicResource WindowBorder}" BorderThickness="1">
+        FontFamily="Microsoft YaHei UI"
+        xmlns:controls="clr-namespace:YangTools.Revit.UI.Controls">
 
-    <Window.Resources>
+    <controls:YangWindow.Resources>
         <Style x:Key="FlatBtn" TargetType="Button">
             <Setter Property="Background" Value="{DynamicResource BtnBg}"/>
             <Setter Property="Foreground" Value="{DynamicResource PrimaryText}"/>
@@ -26,18 +26,16 @@
                 </Setter.Value>
             </Setter>
         </Style>
-    </Window.Resources>
+    </controls:YangWindow.Resources>
 
     <Grid>
         <Grid.RowDefinitions>
-            <RowDefinition Height="40"/>
+            <RowDefinition Height="0"/>
             <RowDefinition Height="*"/>
             <RowDefinition Height="50"/>
         </Grid.RowDefinitions>
 
-        <Border Grid.Row="0" Background="{DynamicResource TitleBarGradient}" CornerRadius="8,8,0,0">
-            <TextBlock Text="选择修订 (Select Revisions)" Foreground="{DynamicResource TitleText}" VerticalAlignment="Center" Margin="15,0" FontWeight="Bold" FontSize="14"/>
-        </Border>
+        <!-- TitleBar provided by YangWindow -->
 
         <ListBox x:Name="RevisionsList" Grid.Row="1" Margin="10"
                  Background="{DynamicResource PanelBg}" BorderBrush="{DynamicResource BtnBorder}">
@@ -55,4 +53,4 @@
             </StackPanel>
         </Border>
     </Grid>
-</Window>
+</controls:YangWindow>

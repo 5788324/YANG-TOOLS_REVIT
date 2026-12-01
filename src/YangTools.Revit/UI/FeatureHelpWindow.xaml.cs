@@ -2,12 +2,14 @@ using System;
 using System.Windows;
 using System.Windows.Input;
 
+using YangTools.Revit.UI.Controls;
+
 namespace YangTools.Revit.UI
 {
     /// <summary>
     /// YangTools 通用、可选择复制的功能说明窗口。
     /// </summary>
-    public partial class FeatureHelpWindow : Window
+    public partial class FeatureHelpWindow : YangWindow
     {
         public FeatureHelpWindow(string title, string content, string? subtitle = null)
         {

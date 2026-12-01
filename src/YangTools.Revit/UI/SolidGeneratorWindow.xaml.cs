@@ -10,9 +10,11 @@ using Microsoft.Win32;
 using YangTools.Revit.Core;
 using YangTools.Revit.Models;
 
+using YangTools.Revit.UI.Controls;
+
 namespace YangTools.Revit.UI
 {
-    public partial class SolidGeneratorWindow : Window
+    public partial class SolidGeneratorWindow : YangWindow
     {
         private readonly UIApplication _uiapp;
         private readonly Document _doc;

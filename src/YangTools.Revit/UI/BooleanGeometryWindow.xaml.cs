@@ -10,9 +10,11 @@ using YangTools.Revit.Core;
 using YangTools.Revit.Models;
 using MediaColor = System.Windows.Media.Color;
 
+using YangTools.Revit.UI.Controls;
+
 namespace YangTools.Revit.UI
 {
-    public partial class BooleanGeometryWindow : Window
+    public partial class BooleanGeometryWindow : YangWindow
     {
         private readonly UIApplication _uiapp;
         private readonly Document _doc;

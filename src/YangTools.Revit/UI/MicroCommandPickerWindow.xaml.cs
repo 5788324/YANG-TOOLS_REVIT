@@ -5,9 +5,11 @@ using System.Windows;
 using System.Windows.Input;
 using YangTools.Revit.Models;
 
+using YangTools.Revit.UI.Controls;
+
 namespace YangTools.Revit.UI
 {
-    public partial class MicroCommandPickerWindow : Window
+    public partial class MicroCommandPickerWindow : YangWindow
     {
         public Type? SelectedCommandType { get; private set; }
 

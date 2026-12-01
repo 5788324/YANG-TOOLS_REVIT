@@ -15,9 +15,11 @@ using YangTools.Revit.Core;
 using YangTools.Revit.Models;
 using YangTools.Revit.Core.FamilyInstances;
 
+using YangTools.Revit.UI.Controls;
+
 namespace YangTools.Revit.UI
 {
-    public partial class FamilyInstanceManagerWindow : Window
+    public partial class FamilyInstanceManagerWindow : YangWindow
     {
         private UIApplication _uiapp;
         private Document _doc;

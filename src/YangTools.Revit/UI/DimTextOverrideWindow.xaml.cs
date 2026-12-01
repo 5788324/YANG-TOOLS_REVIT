@@ -1,13 +1,15 @@
 using System.Windows;
 using System.Windows.Input;
 
+using YangTools.Revit.UI.Controls;
+
 namespace YangTools.Revit.UI
 {
     /// <summary>
     /// DimTextOverrideWindow.xaml 的交互逻辑
     /// 标注文本替换对话框，允许用户输入自定义文本或清除覆盖
     /// </summary>
-    public partial class DimTextOverrideWindow : Window
+    public partial class DimTextOverrideWindow : YangWindow
     {
         /// <summary>
         /// 用户输入的替换文本

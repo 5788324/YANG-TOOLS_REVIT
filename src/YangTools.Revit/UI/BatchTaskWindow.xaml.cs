@@ -15,9 +15,11 @@ using Button = System.Windows.Controls.Button;
 using MessageBox = System.Windows.MessageBox;
 using TextBox = System.Windows.Controls.TextBox;
 
+using YangTools.Revit.UI.Controls;
+
 namespace YangTools.Revit.UI
 {
-    public partial class BatchTaskWindow : Window
+    public partial class BatchTaskWindow : YangWindow
     {
         private readonly UIApplication _uiApp;
         private readonly BatchTaskViewModel _viewModel;

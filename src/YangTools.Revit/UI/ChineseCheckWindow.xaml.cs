@@ -16,13 +16,15 @@ using Autodesk.Revit.UI;
 using YangTools.Revit.Core;
 using YangTools.Revit.Core.ProjectAssets;
 
+using YangTools.Revit.UI.Controls;
+
 namespace YangTools.Revit.UI
 {
     /// <summary>
     /// 项目中文检查与清理。分类扫描中文内容，并提供定位、重命名、删除/清空能力。
     /// 所有写操作均在 Revit 事务中执行；批量删除和清空使用同一事务，便于一次撤销。
     /// </summary>
-    public partial class ChineseCheckWindow : Window
+    public partial class ChineseCheckWindow : YangWindow
     {
         private const int DisplayLimitPerGroup = 10000;
 

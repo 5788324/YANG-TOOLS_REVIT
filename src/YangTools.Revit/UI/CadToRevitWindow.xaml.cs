@@ -10,9 +10,11 @@ using Microsoft.Win32;
 using YangTools.Revit.Core;
 using YangTools.Revit.Core.CadToRevit;
 
+using YangTools.Revit.UI.Controls;
+
 namespace YangTools.Revit.UI
 {
-    public partial class CadToRevitWindow : Window
+    public partial class CadToRevitWindow : YangWindow
     {
         private readonly Document _document;
         private readonly View _view;

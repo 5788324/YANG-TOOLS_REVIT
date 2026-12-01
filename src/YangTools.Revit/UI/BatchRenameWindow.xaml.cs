@@ -1,8 +1,10 @@
 using System.Windows;
 
+using YangTools.Revit.UI.Controls;
+
 namespace YangTools.Revit.UI
 {
-    public partial class BatchRenameWindow : Window
+    public partial class BatchRenameWindow : YangWindow
     {
         public string PrefixText => PrefixTextBox.Text;
         public string SuffixText => SuffixTextBox.Text;

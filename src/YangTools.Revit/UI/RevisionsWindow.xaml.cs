@@ -4,9 +4,11 @@ using System.Windows;
 using System.Windows.Input;
 using Autodesk.Revit.DB;
 
+using YangTools.Revit.UI.Controls;
+
 namespace YangTools.Revit.UI
 {
-    public partial class RevisionsWindow : Window
+    public partial class RevisionsWindow : YangWindow
     {
         public List<RevisionItemViewModel> RevisionItems { get; set; } = new List<RevisionItemViewModel>();
 

@@ -4,9 +4,11 @@ using System.Windows;
 using System.Windows.Input;
 using Forms = System.Windows.Forms;
 
+using YangTools.Revit.UI.Controls;
+
 namespace YangTools.Revit.UI
 {
-    public partial class NewProjectDialog : Window
+    public partial class NewProjectDialog : YangWindow
     {
         private readonly string _temporaryProjectsRoot;
 

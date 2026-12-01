@@ -43,6 +43,21 @@ namespace YangTools.Revit.UI.Controls
         public static readonly DependencyProperty ShowMaximizeButtonProperty =
             DependencyProperty.Register(nameof(ShowMaximizeButton), typeof(bool), typeof(YangWindow), new PropertyMetadata(false));
 
+        public static readonly DependencyProperty HeaderContentProperty =
+            DependencyProperty.Register(nameof(HeaderContent), typeof(object), typeof(YangWindow), new PropertyMetadata(null, OnHeaderContentChanged));
+
+        private static void OnHeaderContentChanged(DependencyObject d, DependencyPropertyChangedEventArgs e)
+        {
+            if (d is YangWindow window)
+                window.SyncHeaderContent();
+        }
+
+        public object? HeaderContent
+        {
+            get => GetValue(HeaderContentProperty);
+            set => SetValue(HeaderContentProperty, value);
+        }
+
         public string Subtitle
         {
             get => (string)GetValue(SubtitleProperty);
@@ -66,6 +81,7 @@ namespace YangTools.Revit.UI.Controls
         private Button? _maxButton;
         private Button? _closeButton;
         private TextBlock? _subtitleBlock;
+        private ContentPresenter? _headerContentPresenter;
 
         private const string ChromeTemplateXaml = @"
 <ControlTemplate xmlns='http://schemas.microsoft.com/winfx/2006/xaml/presentation'
@@ -104,6 +120,10 @@ namespace YangTools.Revit.UI.Controls
             <DockPanel Grid.Row='0' LastChildFill='True'>
                 <StackPanel DockPanel.Dock='Right' Orientation='Horizontal'
                             VerticalAlignment='Center' Margin='0,0,4,0'>
+                    <ContentPresenter x:Name='PART_HeaderContent'
+                                      VerticalAlignment='Center'
+                                      Margin='0,0,4,0'
+                                      WindowChrome.IsHitTestVisibleInChrome='True'/>
                     <Button x:Name='PART_MinButton'
                             Style='{DynamicResource IconButton}'
                             Width='30' Height='28' Padding='0' Margin='0,0,2,0'
@@ -178,6 +198,7 @@ namespace YangTools.Revit.UI.Controls
             _maxButton = GetTemplateChild("PART_MaxButton") as Button;
             _closeButton = GetTemplateChild("PART_CloseButton") as Button;
             _subtitleBlock = GetTemplateChild("PART_Subtitle") as TextBlock;
+            _headerContentPresenter = GetTemplateChild("PART_HeaderContent") as ContentPresenter;
 
             if (_closeButton != null)
             {
@@ -201,8 +222,15 @@ namespace YangTools.Revit.UI.Controls
             }
 
             SyncSubtitleText();
+            SyncHeaderContent();
 
             UpdateMaximizedMargin();
+        }
+
+        private void SyncHeaderContent()
+        {
+            if (_headerContentPresenter != null)
+                _headerContentPresenter.Content = HeaderContent;
         }
 
         private void SyncSubtitleText()

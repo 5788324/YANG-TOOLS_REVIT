@@ -10,9 +10,11 @@ using YangTools.Revit.Commands;
 using YangTools.Revit.Core;
 using YangTools.Revit.Models;
 
+using YangTools.Revit.UI.Controls;
+
 namespace YangTools.Revit.UI
 {
-    public partial class MicroToolWindow : Window
+    public partial class MicroToolWindow : YangWindow
     {
         private readonly UserSettings _settings;
         private IReadOnlyList<MicroProjectItem> _projects = Array.Empty<MicroProjectItem>();

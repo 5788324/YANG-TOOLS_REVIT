@@ -3,9 +3,11 @@ using System.Collections.Generic;
 using System.Globalization;
 using System.Windows;
 
+using YangTools.Revit.UI.Controls;
+
 namespace YangTools.Revit.UI
 {
-    public partial class TextParagraphWidthWindow : Window
+    public partial class TextParagraphWidthWindow : YangWindow
     {
         private readonly double _minimum;
         private readonly double _maximum;

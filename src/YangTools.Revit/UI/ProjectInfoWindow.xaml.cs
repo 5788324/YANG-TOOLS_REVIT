@@ -9,9 +9,11 @@ using System.Windows;
 using System.Windows.Input;
 using System.Windows.Threading;
 
+using YangTools.Revit.UI.Controls;
+
 namespace YangTools.Revit.UI
 {
-    public partial class ProjectInfoWindow : Window
+    public partial class ProjectInfoWindow : YangWindow
     {
         private readonly UIApplication _uiapp;
         private readonly Document _doc;

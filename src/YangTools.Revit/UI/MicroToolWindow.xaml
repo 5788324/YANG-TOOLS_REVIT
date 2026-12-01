@@ -1,33 +1,20 @@
 <?xml version="1.0" encoding="utf-8"?>
-<Window x:Class="YangTools.Revit.UI.MicroToolWindow"
+<controls:YangWindow x:Class="YangTools.Revit.UI.MicroToolWindow"
         xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
         xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        xmlns:controls="clr-namespace:YangTools.Revit.UI.Controls"
         Title="临时插件箱" Height="680" Width="900" MinHeight="560" MinWidth="780"
-        WindowStartupLocation="CenterOwner" WindowStyle="None" ResizeMode="CanResizeWithGrip"
-        Background="{DynamicResource WindowBg}" Foreground="{DynamicResource PrimaryText}"
-        BorderBrush="{DynamicResource WindowBorder}" BorderThickness="1">
+        ShowMaximizeButton="True"
+        WindowStartupLocation="CenterOwner" ResizeMode="CanResize">
+    <controls:YangWindow.HeaderContent>
+        <Button Content="?" Width="28" Height="26" Padding="0" Style="{DynamicResource StandardButton}" ToolTip="临时插件箱功能说明" Click="HelpButton_Click"/>
+    </controls:YangWindow.HeaderContent>
     <Grid>
         <Grid.RowDefinitions>
-            <RowDefinition Height="52"/>
+            <RowDefinition Height="0"/>
             <RowDefinition Height="*"/>
             <RowDefinition Height="Auto"/>
         </Grid.RowDefinitions>
-
-        <Border Grid.Row="0" Background="{DynamicResource TitleBarGradient}"
-                MouseLeftButtonDown="TitleBar_MouseLeftButtonDown">
-            <Grid Margin="16,0,10,0">
-                <Grid.ColumnDefinitions>
-                    <ColumnDefinition Width="*"/>
-                    <ColumnDefinition Width="Auto"/>
-                    <ColumnDefinition Width="Auto"/>
-                </Grid.ColumnDefinitions>
-                <TextBlock Text="插件箱" Style="{DynamicResource WindowTitle}" VerticalAlignment="Center"/>
-                <Button Grid.Column="1" Content="?" Width="30" Height="28" Margin="0,0,6,0"
-                        VerticalAlignment="Center" Style="{DynamicResource StandardButton}" Padding="0"
-                        ToolTip="临时插件箱功能说明" Click="HelpButton_Click"/>
-                <Button Grid.Column="2" Style="{DynamicResource CloseButton}" Click="CloseButton_Click"/>
-            </Grid>
-        </Border>
 
         <Grid Grid.Row="1" Margin="16,14,16,10">
             <Grid.ColumnDefinitions>
@@ -180,4 +167,4 @@
             </Grid>
         </Border>
     </Grid>
-</Window>
+</controls:YangWindow>
