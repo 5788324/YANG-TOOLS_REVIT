@@ -19,6 +19,7 @@ namespace YangTools.Revit.Core
         public string EntityGeneratorLevelName { get; set; } = string.Empty;
         public bool EntityGeneratorIsVoid { get; set; }
         public bool EntityGeneratorCutWithVoids { get; set; }
+        public bool EntityGeneratorUseSegmentedLoft { get; set; }
 
         // SolidGenerator
         public string SolidGeneratorTemplatePath { get; set; } = string.Empty;

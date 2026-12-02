@@ -28,6 +28,7 @@ namespace YangTools.Revit.Models
         public BuiltInCategory TargetCategory { get; set; } = BuiltInCategory.OST_GenericModel;
         public bool IsVoid { get; set; } = false;
         public bool CutWithVoids { get; set; } = false;
+        public bool UseSegmentedStraightLoft { get; set; } = false;
         public ElementId TargetLevelId { get; set; } = ElementId.InvalidElementId;
         public string TargetLevelName { get; set; } = "";
     }

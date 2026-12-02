@@ -33,6 +33,16 @@
                         <TextBlock Text="新建族名称（多条路径批量放样时自动追加 _01 / _02 编号）" Style="{DynamicResource FieldLabel}" Margin="0,0,0,4"/>
                         <TextBox x:Name="TxtFamilyName" Text="GeneratedLoftFamily" Margin="0,0,0,12"/>
 
+                        <TextBlock Text="放样方式" Style="{DynamicResource FieldLabel}" Margin="0,0,0,6"/>
+                        <WrapPanel Orientation="Horizontal" Margin="0,0,0,4">
+                            <RadioButton x:Name="RbNurbsLoft" GroupName="LoftMode" Content="光滑放样（NURBS Loft）" IsChecked="True" Margin="0,0,18,0"
+                                         ToolTip="全部轮廓一次生成光滑三维样条实体，适合样条曲线、道路或顺滑变截面。"/>
+                            <RadioButton x:Name="RbSegmentedLoft" GroupName="LoftMode" Content="分段直纹放样（折线保角）"
+                                         ToolTip="按相邻两轮廓逐段生成笔直放样实体，拐角自动斜接等宽修正并在同族合并，适合明渠、箱涵、急折角折线。"/>
+                        </WrapPanel>
+                        <TextBlock Text="样条/曲线选「光滑放样」；带直角或急折弯的折线选「分段直纹放样」，不甩尾不切角。"
+                                   Style="{DynamicResource SecondaryLabel}" TextWrapping="Wrap" Margin="0,0,0,12"/>
+
                         <Grid Margin="0,0,0,12">
                             <Grid.ColumnDefinitions>
                                 <ColumnDefinition Width="*"/>

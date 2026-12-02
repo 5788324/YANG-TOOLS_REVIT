@@ -107,41 +107,53 @@ namespace YangTools.Revit.Core
                 .Select(curves => CurveLoop.Create(curves))
                 .ToList();
 
-            Solid loftSolid;
-            try
+            List<Solid> generatedSolids;
+            if (state.UseSegmentedStraightLoft && shiftedProfiles.Count > 2)
             {
-                loftSolid = GeometryCreationUtilities.CreateLoftGeometry(
-                    profileLoops,
-                    new SolidOptions(ElementId.InvalidElementId, ElementId.InvalidElementId));
+                generatedSolids = BuildSegmentedStraightLoftSolids(shiftedProfiles, profileLoops, endpointTolerance);
             }
-            catch (Exception ex)
+            else
             {
-                throw new InvalidOperationException(
-                    "Revit 无法生成 Loft。轮廓必须闭合、无自交和退化边；圆形单曲线必须拆分为多段；轮廓顺序应按放样方向排列。\n" + ex.Message,
-                    ex);
-            }
+                Solid loftSolid;
+                try
+                {
+                    loftSolid = GeometryCreationUtilities.CreateLoftGeometry(
+                        profileLoops,
+                        new SolidOptions(ElementId.InvalidElementId, ElementId.InvalidElementId));
+                }
+                catch (Exception ex)
+                {
+                    throw new InvalidOperationException(
+                        "Revit 无法生成 Loft。轮廓必须闭合、无自交和退化边；圆形单曲线必须拆分为多段；轮廓顺序应按放样方向排列。\n" + ex.Message,
+                        ex);
+                }
 
-            if (loftSolid == null || loftSolid.Volume <= 0)
-                throw new InvalidOperationException("Revit 返回了无效的 Loft 实体（体积为 0）。");
+                if (loftSolid == null || loftSolid.Volume <= 0)
+                    throw new InvalidOperationException("Revit 返回了无效的 Loft 实体（体积为 0）。");
+
+                generatedSolids = new List<Solid> { loftSolid };
+            }
 
             // 只有目标标高关联字段，不存在独立的 Base/Top Offset：实际上下界由源轮廓决定。
             // 校验局部实体上下界，避免标高/平移被重复解释导致实体整体变高或变矮。
             // 多截面(>=3)三维变坡 NURBS Loft 允许轻微样条包络外凸，避免误杀合法放样；放置后的世界 Z 仍严格按 5mm 校验。
-            LoftZBounds localBounds = ReadSolidZBounds(loftSolid);
-            double localToleranceFeet = profileLoops.Count > 2
+            LoftZBounds localBounds = ReadSolidsZBounds(generatedSolids);
+            double totalVolume = generatedSolids.Sum(s => s.Volume);
+            double localToleranceFeet = (!state.UseSegmentedStraightLoft && profileLoops.Count > 2)
                 ? Math.Max(LoftHeightToleranceFeet, Math.Min(1.0, Math.Max(0.2, sourceZ.Height * 0.15)))
                 : LoftHeightToleranceFeet;
             CheckZBounds(localBounds, sourceZ.MinZ - familyAnchor.Z,
                 sourceZ.MaxZ - familyAnchor.Z, "族局部 Loft 几何", localToleranceFeet);
             DiagnosticLog.WriteInfo(
                 "Loft引擎",
-                $"Loft几何创建成功；Profiles={profileLoops.Count}; Volume={loftSolid.Volume:G8}; " +
+                $"Loft几何创建成功；Mode={(state.UseSegmentedStraightLoft ? "SegmentedStraight" : "NurbsSmooth")}; " +
+                $"Profiles={profileLoops.Count}; Solids={generatedSolids.Count}; Volume={totalVolume:G8}; " +
                 $"源世界Z=[{sourceZ.MinZ:G8},{sourceZ.MaxZ:G8}]; 局部实体Z=[{localBounds.MinZ:G8},{localBounds.MaxZ:G8}]");
 
             string? tempFile = null;
             try
             {
-                tempFile = CreateFamilyFile(uiApp, state, loftSolid);
+                tempFile = CreateFamilyFile(uiApp, state, generatedSolids);
                 Family loadedFamily = localBounds.IsValid
                     ? LoadAndPlaceFamily(doc, state, tempFile, familyAnchor, sourceZ, localBounds)
                     : LoadAndPlaceFamily(doc, state, tempFile, familyAnchor, sourceZ);
@@ -153,10 +165,209 @@ namespace YangTools.Revit.Core
             }
         }
 
+        private static List<Solid> BuildSegmentedStraightLoftSolids(
+            List<List<Curve>> shiftedProfiles,
+            IList<CurveLoop> fallbackLoops,
+            double endpointTolerance)
+        {
+            int count = shiftedProfiles.Count;
+            var centroids = shiftedProfiles.Select(ComputeProfileCentroid).ToList();
+            var effectiveLoops = new List<CurveLoop>(count);
+
+            for (int i = 0; i < count; i++)
+            {
+                CurveLoop loop = fallbackLoops[i];
+                if (i > 0 && i < count - 1)
+                {
+                    CurveLoop? mitered = TryBuildMiterScaledLoop(
+                        shiftedProfiles[i],
+                        centroids[i - 1],
+                        centroids[i],
+                        centroids[i + 1],
+                        endpointTolerance);
+                    if (mitered != null)
+                        loop = mitered;
+                }
+                effectiveLoops.Add(loop);
+            }
+
+            var segmentSolids = new List<Solid>(count - 1);
+            var solidOptions = new SolidOptions(ElementId.InvalidElementId, ElementId.InvalidElementId);
+
+            for (int i = 0; i < count - 1; i++)
+            {
+                Solid segSolid;
+                try
+                {
+                    segSolid = GeometryCreationUtilities.CreateLoftGeometry(
+                        new[] { effectiveLoops[i], effectiveLoops[i + 1] },
+                        solidOptions);
+                }
+                catch
+                {
+                    // 若斜接拉伸后的单段放样异常，自动回退到未拉伸原轮廓
+                    try
+                    {
+                        segSolid = GeometryCreationUtilities.CreateLoftGeometry(
+                            new[] { fallbackLoops[i], fallbackLoops[i + 1] },
+                            solidOptions);
+                    }
+                    catch (Exception ex)
+                    {
+                        throw new InvalidOperationException(
+                            $"分段直纹放样在第 {i + 1} 段（轮廓 {i + 1} -> {i + 2}）失败。\n{ex.Message}",
+                            ex);
+                    }
+                }
+
+                if (segSolid == null || segSolid.Volume <= 0)
+                    throw new InvalidOperationException($"分段直纹放样第 {i + 1} 段返回了空实体（体积为 0）。");
+
+                segmentSolids.Add(segSolid);
+            }
+
+            // 尝试将全部直段布尔并集合成为单个整体 Solid；无法并集时保留同族多实体，确保 100% 不失败。
+            var mergedSolids = new List<Solid>();
+            Solid current = segmentSolids[0];
+            for (int i = 1; i < segmentSolids.Count; i++)
+            {
+                try
+                {
+                    Solid union = BooleanOperationsUtils.ExecuteBooleanOperation(
+                        current,
+                        segmentSolids[i],
+                        BooleanOperationsType.Union);
+                    if (union != null && union.Volume > 0)
+                    {
+                        current = union;
+                        continue;
+                    }
+                }
+                catch
+                {
+                    // 相切/微共面并集失败时保留独立直段，随后同族写出
+                }
+
+                mergedSolids.Add(current);
+                current = segmentSolids[i];
+            }
+            mergedSolids.Add(current);
+            return mergedSolids;
+        }
+
+        private static XYZ ComputeProfileCentroid(List<Curve> curves)
+        {
+            double sx = 0, sy = 0, sz = 0;
+            int n = 0;
+            foreach (Curve c in curves)
+            {
+                XYZ p = c.GetEndPoint(0);
+                sx += p.X;
+                sy += p.Y;
+                sz += p.Z;
+                n++;
+            }
+            return n > 0 ? new XYZ(sx / n, sy / n, sz / n) : XYZ.Zero;
+        }
+
+        private static CurveLoop? TryBuildMiterScaledLoop(
+            List<Curve> curves,
+            XYZ prevCenter,
+            XYZ currCenter,
+            XYZ nextCenter,
+            double endpointTolerance)
+        {
+            XYZ vIn = new XYZ(currCenter.X - prevCenter.X, currCenter.Y - prevCenter.Y, 0.0);
+            XYZ vOut = new XYZ(nextCenter.X - currCenter.X, nextCenter.Y - currCenter.Y, 0.0);
+            double lenIn = vIn.GetLength();
+            double lenOut = vOut.GetLength();
+            if (lenIn < 1e-4 || lenOut < 1e-4)
+                return null;
+
+            vIn = vIn / lenIn;
+            vOut = vOut / lenOut;
+            double dot = Math.Max(-1.0, Math.Min(1.0, vIn.DotProduct(vOut)));
+            double turnAngle = Math.Acos(dot); // 0 = 直线，PI/2 = 90°直角
+            if (turnAngle < (1.0 * Math.PI / 180.0) || turnAngle > (150.0 * Math.PI / 180.0))
+                return null;
+
+            double cosHalf = Math.Cos(turnAngle * 0.5);
+            if (cosHalf < 0.25)
+                return null;
+
+            double scale = Math.Min(2.5, 1.0 / cosHalf);
+            XYZ tangentBisector = vIn + vOut;
+            double bisLen = tangentBisector.GetLength();
+            if (bisLen < 1e-5)
+                return null;
+            tangentBisector = tangentBisector / bisLen;
+
+            // 截面在水平面内的伸展方向：垂直于角平分切线（即角平分面内的水平轴）
+            XYZ stretchAxis = new XYZ(-tangentBisector.Y, tangentBisector.X, 0.0);
+
+            XYZ ScalePoint(XYZ p)
+            {
+                XYZ rel = p - currCenter;
+                double along = rel.X * stretchAxis.X + rel.Y * stretchAxis.Y;
+                double delta = along * (scale - 1.0);
+                return new XYZ(p.X + stretchAxis.X * delta, p.Y + stretchAxis.Y * delta, p.Z);
+            }
+
+            try
+            {
+                var scaledCurves = new List<Curve>(curves.Count);
+                foreach (Curve c in curves)
+                {
+                    if (c is Line)
+                    {
+                        XYZ p0 = ScalePoint(c.GetEndPoint(0));
+                        XYZ p1 = ScalePoint(c.GetEndPoint(1));
+                        if (p0.DistanceTo(p1) <= endpointTolerance)
+                            return null;
+                        scaledCurves.Add(Line.CreateBound(p0, p1));
+                    }
+                    else
+                    {
+                        // 圆弧或样条：按 7 个均匀参数点精确拉伸后用 HermiteSpline 保形拟合，确保端点严格闭合
+                        const int samples = 7;
+                        var pts = new List<XYZ>(samples);
+                        for (int k = 0; k < samples; k++)
+                        {
+                            double t = (double)k / (samples - 1);
+                            pts.Add(ScalePoint(c.Evaluate(t, true)));
+                        }
+                        scaledCurves.Add(HermiteSpline.Create(pts, false));
+                    }
+                }
+
+                CurveLoop loop = CurveLoop.Create(scaledCurves);
+                return loop.IsOpen() ? null : loop;
+            }
+            catch
+            {
+                return null;
+            }
+        }
+
+        private static LoftZBounds ReadSolidsZBounds(IReadOnlyList<Solid> solids)
+        {
+            var combined = new LoftZBounds();
+            foreach (Solid solid in solids)
+            {
+                LoftZBounds b = ReadSolidZBounds(solid);
+                if (b.IsValid)
+                {
+                    combined.Include(b.MinZ);
+                    combined.Include(b.MaxZ);
+                }
+            }
+            return combined;
+        }
+
         private static string CreateFamilyFile(
             UIApplication uiApp,
             Models.EntityGeneratorState state,
-            Solid loftSolid)
+            IReadOnlyList<Solid> loftSolids)
         {
             Document familyDocument = uiApp.Application.NewFamilyDocument(state.TemplatePath)
                 ?? throw new InvalidOperationException("无法从所选 .rft 模板创建族文档。");
@@ -171,36 +382,43 @@ namespace YangTools.Revit.Core
 
                     SetFamilyCategory(familyDocument, state.TargetCategory);
 
-                    FreeFormElement freeForm = FreeFormElement.Create(familyDocument, loftSolid)
-                        ?? throw new InvalidOperationException("FreeFormElement.Create 未返回有效实体。");
+                    FamilyParameter? materialParameter = (!state.IsVoid && !string.IsNullOrWhiteSpace(state.MaterialName))
+                        ? GetOrCreateMaterialParameter(familyDocument)
+                        : null;
 
-                    if (state.IsVoid)
+                    if (state.IsVoid && state.CutWithVoids)
                     {
-                        Parameter? cuttingParameter = freeForm.get_Parameter(BuiltInParameter.ELEMENT_IS_CUTTING);
-                        if (cuttingParameter == null || cuttingParameter.IsReadOnly)
-                            throw new InvalidOperationException("当前模板不支持把生成实体设置为 Void。");
-                        cuttingParameter.Set(1);
+                        Parameter? allowCutParameter = familyDocument.OwnerFamily.get_Parameter(BuiltInParameter.FAMILY_ALLOW_CUT_WITH_VOIDS);
+                        if (allowCutParameter == null || allowCutParameter.IsReadOnly)
+                            throw new InvalidOperationException("当前族模板不支持“载入时剪切空心”。");
+                        allowCutParameter.Set(1);
+                    }
 
-                        if (state.CutWithVoids)
+                    foreach (Solid solid in loftSolids)
+                    {
+                        FreeFormElement freeForm = FreeFormElement.Create(familyDocument, solid)
+                            ?? throw new InvalidOperationException("FreeFormElement.Create 未返回有效实体。");
+
+                        if (state.IsVoid)
                         {
-                            Parameter? allowCutParameter = familyDocument.OwnerFamily.get_Parameter(BuiltInParameter.FAMILY_ALLOW_CUT_WITH_VOIDS);
-                            if (allowCutParameter == null || allowCutParameter.IsReadOnly)
-                                throw new InvalidOperationException("当前族模板不支持“载入时剪切空心”。");
-                            allowCutParameter.Set(1);
+                            Parameter? cuttingParameter = freeForm.get_Parameter(BuiltInParameter.ELEMENT_IS_CUTTING);
+                            if (cuttingParameter == null || cuttingParameter.IsReadOnly)
+                                throw new InvalidOperationException("当前模板不支持把生成实体设置为 Void。");
+                            cuttingParameter.Set(1);
+                        }
+                        else if (materialParameter != null)
+                        {
+                            Parameter? formMaterialParameter = freeForm.get_Parameter(BuiltInParameter.MATERIAL_ID_PARAM);
+                            if (formMaterialParameter == null)
+                                throw new InvalidOperationException("生成的 FreeFormElement 没有可关联的材质参数。");
+
+                            familyDocument.FamilyManager.AssociateElementParameterToFamilyParameter(
+                                formMaterialParameter,
+                                materialParameter);
                         }
                     }
-                    else if (!string.IsNullOrWhiteSpace(state.MaterialName))
-                    {
-                        FamilyParameter materialParameter = GetOrCreateMaterialParameter(familyDocument);
-                        Parameter? formMaterialParameter = freeForm.get_Parameter(BuiltInParameter.MATERIAL_ID_PARAM);
-                        if (formMaterialParameter == null)
-                            throw new InvalidOperationException("生成的 FreeFormElement 没有可关联的材质参数。");
 
-                        familyDocument.FamilyManager.AssociateElementParameterToFamilyParameter(
-                            formMaterialParameter,
-                            materialParameter);
-                    }
-                    else
+                    if (!state.IsVoid && materialParameter == null)
                     {
                         DiagnosticLog.WriteInfo("Loft引擎", "材质留空：不创建族材质参数，使用族类别/模板默认材质");
                     }

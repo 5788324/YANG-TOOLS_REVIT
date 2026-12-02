@@ -46,7 +46,8 @@ namespace YangTools.Revit.Commands
                     MaterialName = settings.EntityGeneratorMaterialName,
                     TargetLevelName = settings.EntityGeneratorLevelName,
                     IsVoid = settings.EntityGeneratorIsVoid,
-                    CutWithVoids = settings.EntityGeneratorCutWithVoids
+                    CutWithVoids = settings.EntityGeneratorCutWithVoids,
+                    UseSegmentedStraightLoft = settings.EntityGeneratorUseSegmentedLoft
                 };
                 if (settings.EntityGeneratorCategoryValue.HasValue &&
                     BuiltInCategoryHelper.TryFromInt64(settings.EntityGeneratorCategoryValue.Value, out BuiltInCategory storedCategory))
@@ -137,6 +138,7 @@ namespace YangTools.Revit.Commands
                             TargetCategory = state.TargetCategory,
                             IsVoid = state.IsVoid,
                             CutWithVoids = state.CutWithVoids,
+                            UseSegmentedStraightLoft = state.UseSegmentedStraightLoft,
                             TargetLevelId = state.TargetLevelId,
                             TargetLevelName = state.TargetLevelName
                         };

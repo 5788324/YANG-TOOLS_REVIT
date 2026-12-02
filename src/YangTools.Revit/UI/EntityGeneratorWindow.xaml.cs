@@ -128,6 +128,8 @@ namespace YangTools.Revit.UI
 
                 TxtFamilyName.Text = State.FamilyName;
                 CmbMaterial.Text = State.MaterialName;
+                RbSegmentedLoft.IsChecked = State.UseSegmentedStraightLoft;
+                RbNurbsLoft.IsChecked = !State.UseSegmentedStraightLoft;
                 ChkIsVoid.IsChecked = State.IsVoid;
                 ChkCutWithVoids.IsChecked = State.CutWithVoids;
                 UpdateProfileLabel();
@@ -285,6 +287,7 @@ namespace YangTools.Revit.UI
                 State.TargetCategory = targetCat;
             State.IsVoid = ChkIsVoid.IsChecked == true;
             State.CutWithVoids = ChkCutWithVoids.IsChecked == true;
+            State.UseSegmentedStraightLoft = RbSegmentedLoft.IsChecked == true;
             if (CmbLevel.SelectedItem is System.Windows.Controls.ComboBoxItem levelItem && levelItem.Tag is Level level)
             {
                 State.TargetLevelId = level.Id;
@@ -304,6 +307,7 @@ namespace YangTools.Revit.UI
             settings.EntityGeneratorLevelName = State.TargetLevelName;
             settings.EntityGeneratorIsVoid = State.IsVoid;
             settings.EntityGeneratorCutWithVoids = State.CutWithVoids;
+            settings.EntityGeneratorUseSegmentedLoft = State.UseSegmentedStraightLoft;
             settings.Save();
         }
 
