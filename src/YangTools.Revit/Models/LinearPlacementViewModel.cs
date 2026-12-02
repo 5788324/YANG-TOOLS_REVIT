@@ -118,6 +118,20 @@ namespace YangTools.Revit.UI
             set { _endElevationMm = value; OnPropertyChanged(); }
         }
 
+        private double _offsetXMm;
+        public double OffsetXMm
+        {
+            get => _offsetXMm;
+            set { _offsetXMm = value; OnPropertyChanged(); }
+        }
+
+        private double _offsetYMm;
+        public double OffsetYMm
+        {
+            get => _offsetYMm;
+            set { _offsetYMm = value; OnPropertyChanged(); }
+        }
+
         // ===== 曲线类型模式：多段线（墙/梁） vs 样条顺滑（道路/护栏） =====
         private bool _isPolylineMode = true;
         public bool IsPolylineMode
@@ -206,6 +220,9 @@ namespace YangTools.Revit.UI
                     _isByDistance = value;
                     OnPropertyChanged();
                     OnPropertyChanged(nameof(IsByParameter));
+                    OnPropertyChanged(nameof(SpacingOrCountLabel));
+                    OnPropertyChanged(nameof(StartPositionLabel));
+                    OnPropertyChanged(nameof(EndPositionLabel));
                     if (_isByDistance)
                     {
                         StartValue = 0;
@@ -251,7 +268,12 @@ namespace YangTools.Revit.UI
             set => IsBySpacing = !value;
         }
 
-        public string SpacingOrCountLabel => IsBySpacing ? "间距数值 (mm 或 0~1):" : "每条路径个数 (Count):";
+        public string SpacingOrCountLabel => IsBySpacing
+            ? (IsByDistance ? "间距 (mm):" : "比例步长 (0~1):")
+            : "每条路径个数 (个):";
+
+        public string StartPositionLabel => IsByDistance ? "起点距离 (mm):" : "起点比例 (0~1):";
+        public string EndPositionLabel => IsByDistance ? "终点距离 (mm):" : "终点比例 (0~1):";
 
         private double _startValue = 0;
         public double StartValue

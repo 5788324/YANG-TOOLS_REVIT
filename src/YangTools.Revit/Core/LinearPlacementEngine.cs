@@ -257,6 +257,8 @@ namespace YangTools.Revit.Core
 
             ValidateFinite(request.StartElevationMm, "起点高程/偏移");
             ValidateFinite(request.EndElevationMm, "终点高程");
+            ValidateFinite(request.OffsetXMm, "X 轴偏移");
+            ValidateFinite(request.OffsetYMm, "Y 轴偏移");
             ValidateFinite(request.StartValue, "布置起点");
             ValidateFinite(request.EndValue, "布置终点");
             ValidateFinite(request.StepValue, "布置间距或数量");
@@ -533,15 +535,17 @@ namespace YangTools.Revit.Core
 
             double startRelativeFeet = request.StartElevationMm / MmPerFoot;
             double endRelativeFeet = request.EndElevationMm / MmPerFoot;
+            double offsetXFeet = request.OffsetXMm / MmPerFoot;
+            double offsetYFeet = request.OffsetYMm / MmPerFoot;
 
             if (!request.IgnorePathZ)
             {
-                // Default: preserve actual 3D Z coordinates of the path/DWG + optional Z offset (StartElevationMm).
+                // Default: preserve actual 3D Z coordinates of the path/DWG + optional X/Y/Z offsets.
                 for (int i = 0; i < placements.Count; i++)
                 {
                     PlacementData data = placements[i];
                     double worldZ = data.Point.Z + startRelativeFeet;
-                    data.Point = new XYZ(data.Point.X, data.Point.Y, worldZ);
+                    data.Point = new XYZ(data.Point.X + offsetXFeet, data.Point.Y + offsetYFeet, worldZ);
                     data.RelativeElevationFeet = worldZ - targetLevel.ProjectElevation;
                 }
                 return;
@@ -566,7 +570,7 @@ namespace YangTools.Revit.Core
                 double relativeElevationFeet = startRelativeFeet + relativeRise * ratio;
                 double worldZ = targetLevel.ProjectElevation + relativeElevationFeet;
                 data.RelativeElevationFeet = relativeElevationFeet;
-                data.Point = new XYZ(data.Point.X, data.Point.Y, worldZ);
+                data.Point = new XYZ(data.Point.X + offsetXFeet, data.Point.Y + offsetYFeet, worldZ);
 
                 XYZ originalTangent = data.Tangent;
                 XYZ profiledTangent = new XYZ(originalTangent.X, originalTangent.Y, slopePerPathFoot);

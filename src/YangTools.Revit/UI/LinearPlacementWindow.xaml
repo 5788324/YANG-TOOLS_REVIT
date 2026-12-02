@@ -104,21 +104,39 @@
                     </StackPanel>
                 </Border>
 
-                <!-- 5. 间距与方向 -->
+                <!-- 5. 间距、范围与方向 -->
                 <Border Style="{DynamicResource CardBorder}" Padding="14" Margin="0,0,0,0">
                     <StackPanel>
-                        <TextBlock Text="间距、范围与方向" Style="{DynamicResource SectionTitle}" Margin="0,0,0,8"/>
+                        <TextBlock Text="间距、范围与坐标偏移" Style="{DynamicResource SectionTitle}" Margin="0,0,0,8"/>
 
-                        <CheckBox Content="每条路径自动走完全程（0 ~ 100%，多路径不同长度推荐勾选）" IsChecked="{Binding FullPathRange}" Margin="0,0,0,8"/>
+                        <CheckBox Content="每条路径自动走完全程（0 ~ 100%，取消勾选后可自定义起终点）" IsChecked="{Binding FullPathRange}" Margin="0,0,0,8"/>
 
-                        <StackPanel Orientation="Horizontal" Margin="0,0,0,8">
-                            <RadioButton Content="固定间距 (Spacing)" IsChecked="{Binding IsBySpacing}" Margin="0,0,16,0"/>
-                            <RadioButton Content="固定数量 (Count)" IsChecked="{Binding IsByCount}" Margin="0,0,16,0"/>
-                            <RadioButton Content="距离(mm)" IsChecked="{Binding IsByDistance}" GroupName="UnitMode" Margin="0,0,10,0"/>
-                            <RadioButton Content="参数(0~1)" IsChecked="{Binding IsByParameter}" GroupName="UnitMode"/>
-                        </StackPanel>
+                        <!-- 分两行清晰区分「分布方式」和「计量单位」 -->
+                        <Grid Margin="0,0,0,8">
+                            <Grid.ColumnDefinitions>
+                                <ColumnDefinition Width="72"/>
+                                <ColumnDefinition Width="*"/>
+                            </Grid.ColumnDefinitions>
+                            <Grid.RowDefinitions>
+                                <RowDefinition Height="Auto"/>
+                                <RowDefinition Height="4"/>
+                                <RowDefinition Height="Auto"/>
+                            </Grid.RowDefinitions>
 
-                        <Grid Margin="0,0,0,10">
+                            <TextBlock Grid.Row="0" Grid.Column="0" Text="分布方式:" Style="{DynamicResource FieldLabel}"/>
+                            <StackPanel Grid.Row="0" Grid.Column="1" Orientation="Horizontal">
+                                <RadioButton Content="按固定间距" IsChecked="{Binding IsBySpacing}" GroupName="DivisionMode" Margin="0,0,18,0"/>
+                                <RadioButton Content="按固定数量" IsChecked="{Binding IsByCount}" GroupName="DivisionMode"/>
+                            </StackPanel>
+
+                            <TextBlock Grid.Row="2" Grid.Column="0" Text="计量单位:" Style="{DynamicResource FieldLabel}"/>
+                            <StackPanel Grid.Row="2" Grid.Column="1" Orientation="Horizontal">
+                                <RadioButton Content="实际长度 (mm)" IsChecked="{Binding IsByDistance}" GroupName="UnitMode" Margin="0,0,14,0"/>
+                                <RadioButton Content="路径比例 (0=起点, 1=终点)" IsChecked="{Binding IsByParameter}" GroupName="UnitMode"/>
+                            </StackPanel>
+                        </Grid>
+
+                        <Grid Margin="0,0,0,6">
                             <Grid.ColumnDefinitions>
                                 <ColumnDefinition Width="*"/>
                                 <ColumnDefinition Width="10"/>
@@ -131,14 +149,17 @@
                                 <TextBox Text="{Binding StepValue, UpdateSourceTrigger=LostFocus}"/>
                             </StackPanel>
                             <StackPanel Grid.Column="2" IsEnabled="{Binding UseCustomRange}">
-                                <TextBlock Text="起点位置:" Style="{DynamicResource FieldLabel}" Margin="0,0,0,4"/>
+                                <TextBlock Text="{Binding StartPositionLabel}" Style="{DynamicResource FieldLabel}" Margin="0,0,0,4"/>
                                 <TextBox Text="{Binding StartValue, UpdateSourceTrigger=LostFocus}"/>
                             </StackPanel>
                             <StackPanel Grid.Column="4" IsEnabled="{Binding UseCustomRange}">
-                                <TextBlock Text="终点位置:" Style="{DynamicResource FieldLabel}" Margin="0,0,0,4"/>
+                                <TextBlock Text="{Binding EndPositionLabel}" Style="{DynamicResource FieldLabel}" Margin="0,0,0,4"/>
                                 <TextBox Text="{Binding EndValue, UpdateSourceTrigger=LostFocus}"/>
                             </StackPanel>
                         </Grid>
+
+                        <TextBlock Text="说明：勾「自动走完全程」时忽略右侧起终点；「比例 0~1」下 0.1 表示按全程 10% 步长均分。"
+                                   Style="{DynamicResource SecondaryLabel}" TextWrapping="Wrap" Margin="0,0,0,10"/>
 
                         <WrapPanel Orientation="Horizontal" Margin="0,0,0,8">
                             <CheckBox Content="对齐切线" IsChecked="{Binding AlignToCurve}" Margin="0,2,16,2"/>
@@ -147,10 +168,27 @@
                             <CheckBox Content="终点补放实例" IsChecked="{Binding IncludeRemainderEndpoint}" Margin="0,2,0,2"/>
                         </WrapPanel>
 
-                        <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
-                            <TextBlock Text="旋转偏移 (°):" Style="{DynamicResource FieldLabel}" Margin="0,0,8,0"/>
-                            <TextBox Text="{Binding RotationOffset, UpdateSourceTrigger=LostFocus}" Width="88" Height="28" Padding="6,2"/>
-                        </StackPanel>
+                        <Grid>
+                            <Grid.ColumnDefinitions>
+                                <ColumnDefinition Width="*"/>
+                                <ColumnDefinition Width="10"/>
+                                <ColumnDefinition Width="*"/>
+                                <ColumnDefinition Width="10"/>
+                                <ColumnDefinition Width="*"/>
+                            </Grid.ColumnDefinitions>
+                            <StackPanel Grid.Column="0">
+                                <TextBlock Text="X 轴偏移 (mm):" Style="{DynamicResource FieldLabel}" Margin="0,0,0,4"/>
+                                <TextBox Text="{Binding OffsetXMm, UpdateSourceTrigger=LostFocus}" ToolTip="项目世界 X 方向整体平移，正负均可，默认 0"/>
+                            </StackPanel>
+                            <StackPanel Grid.Column="2">
+                                <TextBlock Text="Y 轴偏移 (mm):" Style="{DynamicResource FieldLabel}" Margin="0,0,0,4"/>
+                                <TextBox Text="{Binding OffsetYMm, UpdateSourceTrigger=LostFocus}" ToolTip="项目世界 Y 方向整体平移，正负均可，默认 0"/>
+                            </StackPanel>
+                            <StackPanel Grid.Column="4">
+                                <TextBlock Text="旋转偏移 (°):" Style="{DynamicResource FieldLabel}" Margin="0,0,0,4"/>
+                                <TextBox Text="{Binding RotationOffset, UpdateSourceTrigger=LostFocus}"/>
+                            </StackPanel>
+                        </Grid>
                     </StackPanel>
                 </Border>
             </StackPanel>

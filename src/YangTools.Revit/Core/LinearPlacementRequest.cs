@@ -35,6 +35,8 @@ namespace YangTools.Revit.Core
         public bool IgnorePathZ { get; private set; }
         public double StartElevationMm { get; private set; }
         public double EndElevationMm { get; private set; }
+        public double OffsetXMm { get; private set; }
+        public double OffsetYMm { get; private set; }
         public double StartValue { get; private set; }
         public double EndValue { get; private set; }
         public double StepValue { get; private set; }
@@ -89,7 +91,8 @@ namespace YangTools.Revit.Core
             LinearPathCurveMode curveMode, bool forcePolylineVertices,
             bool miterCornerTangent, bool polylineVerticesOnly,
             LinearSplineSmoothingMethod splineSmoothingMethod, double filletRadiusMm,
-            string sourceSummary)
+            string sourceSummary,
+            double offsetXMm = 0.0, double offsetYMm = 0.0)
         {
             if (paths == null || paths.Count == 0 || paths.All(p => p == null || p.Count == 0))
                 throw new InvalidOperationException("请先拾取路径或选择 DWG 图层。");
@@ -110,6 +113,8 @@ namespace YangTools.Revit.Core
                 IgnorePathZ = ignorePathZ,
                 StartElevationMm = startElevationMm,
                 EndElevationMm = endElevationMm,
+                OffsetXMm = offsetXMm,
+                OffsetYMm = offsetYMm,
                 StartValue = startValue,
                 EndValue = endValue,
                 StepValue = stepValue,
@@ -157,7 +162,9 @@ namespace YangTools.Revit.Core
                 model.PolylineVerticesOnly,
                 model.UseHermiteSpline ? LinearSplineSmoothingMethod.HermiteSpline : LinearSplineSmoothingMethod.CornerFillet,
                 model.FilletRadiusMm,
-                model.PathInfoText);
+                model.PathInfoText,
+                model.OffsetXMm,
+                model.OffsetYMm);
         }
     }
 
