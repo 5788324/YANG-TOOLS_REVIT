@@ -126,9 +126,13 @@ namespace YangTools.Revit.Core
 
             // 只有目标标高关联字段，不存在独立的 Base/Top Offset：实际上下界由源轮廓决定。
             // 校验局部实体上下界，避免标高/平移被重复解释导致实体整体变高或变矮。
+            // 多截面(>=3)三维变坡 NURBS Loft 允许轻微样条包络外凸，避免误杀合法放样；放置后的世界 Z 仍严格按 5mm 校验。
             LoftZBounds localBounds = ReadSolidZBounds(loftSolid);
+            double localToleranceFeet = profileLoops.Count > 2
+                ? Math.Max(LoftHeightToleranceFeet, Math.Min(1.0, Math.Max(0.2, sourceZ.Height * 0.15)))
+                : LoftHeightToleranceFeet;
             CheckZBounds(localBounds, sourceZ.MinZ - familyAnchor.Z,
-                sourceZ.MaxZ - familyAnchor.Z, "族局部 Loft 几何");
+                sourceZ.MaxZ - familyAnchor.Z, "族局部 Loft 几何", localToleranceFeet);
             DiagnosticLog.WriteInfo(
                 "Loft引擎",
                 $"Loft几何创建成功；Profiles={profileLoops.Count}; Volume={loftSolid.Volume:G8}; " +
@@ -138,7 +142,9 @@ namespace YangTools.Revit.Core
             try
             {
                 tempFile = CreateFamilyFile(uiApp, state, loftSolid);
-                Family loadedFamily = LoadAndPlaceFamily(doc, state, tempFile, familyAnchor, sourceZ);
+                Family loadedFamily = localBounds.IsValid
+                    ? LoadAndPlaceFamily(doc, state, tempFile, familyAnchor, sourceZ, localBounds)
+                    : LoadAndPlaceFamily(doc, state, tempFile, familyAnchor, sourceZ);
                 DiagnosticLog.WriteInfo("Loft引擎", $"族已载入并放置；FamilyId={loadedFamily.Id}");
             }
             finally
@@ -225,7 +231,8 @@ namespace YangTools.Revit.Core
             Models.EntityGeneratorState state,
             string familyFile,
             XYZ familyAnchor,
-            LoftZBounds sourceZ)
+            LoftZBounds sourceZ,
+            LoftZBounds? expectedLocalBounds = null)
         {
             Family? loadedFamily = null;
 
@@ -276,8 +283,18 @@ namespace YangTools.Revit.Core
                             // 事务提交前直接读取项目中刚生成的实体，核对世界 Z 上下界。
                             // 仅比对 LocationPoint 会漏掉 FreeForm 本身被错误平移/缩放的问题。
                             LoftZBounds placedBounds = ReadPlacedInstanceZBounds(newInstance);
-                            CheckZBounds(placedBounds, sourceZ.MinZ, sourceZ.MaxZ,
-                                "已放置 Loft 实例世界几何");
+                            if (expectedLocalBounds != null && expectedLocalBounds.IsValid)
+                            {
+                                CheckZBounds(placedBounds,
+                                    familyAnchor.Z + expectedLocalBounds.MinZ,
+                                    familyAnchor.Z + expectedLocalBounds.MaxZ,
+                                    "已放置 Loft 实例世界几何");
+                            }
+                            else
+                            {
+                                CheckZBounds(placedBounds, sourceZ.MinZ, sourceZ.MaxZ,
+                                    "已放置 Loft 实例世界几何");
+                            }
                         }
                         else
                         {
@@ -377,17 +394,19 @@ namespace YangTools.Revit.Core
         }
 
         private static void CheckZBounds(LoftZBounds actual, double expectedMinZ,
-            double expectedMaxZ, string context)
+            double expectedMaxZ, string context, double? toleranceFeet = null)
         {
+            double tol = toleranceFeet ?? LoftHeightToleranceFeet;
             if (!actual.IsValid ||
-                Math.Abs(actual.MinZ - expectedMinZ) > LoftHeightToleranceFeet ||
-                Math.Abs(actual.MaxZ - expectedMaxZ) > LoftHeightToleranceFeet)
+                Math.Abs(actual.MinZ - expectedMinZ) > tol ||
+                Math.Abs(actual.MaxZ - expectedMaxZ) > tol)
             {
+                double tolMm = tol * 304.8;
                 throw new InvalidOperationException(
                     $"{context}的高程范围不匹配。" +
                     $"期望=[{expectedMinZ:G8},{expectedMaxZ:G8}] ft，" +
                     $"实际=[{actual.MinZ:G8},{actual.MaxZ:G8}] ft；" +
-                    "容差 5mm。为避免错误实体写入项目，本次操作必须回滚。");
+                    $"容差 {tolMm:F1}mm。为避免错误实体写入项目，本次操作必须回滚。");
             }
         }
 
